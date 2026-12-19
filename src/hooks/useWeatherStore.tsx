@@ -8,7 +8,6 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { WORLD_CITIES } from '../data/worldCities';
 import type {
   AirQualityData,
   AlertsResponse,
@@ -18,6 +17,7 @@ import type {
   UserPreferences,
   WeatherForecast,
 } from '../types/weather';
+import { WORLD_CITIES } from '../data/worldCities';
 import { fetchAirQuality } from '../services/airQuality';
 import { fetchWeatherAlerts } from '../services/alerts';
 import { reverseGeocode } from '../services/geocoding';
@@ -55,6 +55,8 @@ interface WeatherStoreContextValue {
   setIsSearchOpen: (open: boolean) => void;
   isSettingsOpen: boolean;
   setIsSettingsOpen: (open: boolean) => void;
+  isSidebarCollapsed: boolean;
+  setIsSidebarCollapsed: (collapsed: boolean) => void;
   geolocationStatus: 'idle' | 'locating' | 'denied' | 'error';
   geolocationError: string | null;
   selectCity: (city: CityLocation) => void;
@@ -65,6 +67,7 @@ interface WeatherStoreContextValue {
   updatePreferences: (patch: Partial<UserPreferences>) => void;
   refreshAll: () => void;
   requestCurrentLocation: () => void;
+  lastUpdated: number | null;
 }
 
 const WeatherStoreContext = createContext<WeatherStoreContextValue | null>(null);
@@ -91,6 +94,7 @@ export function WeatherStoreProvider({ children }: { children: ReactNode }) {
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [geolocationStatus, setGeolocationStatus] = useState<'idle' | 'locating' | 'denied' | 'error'>('idle');
   const [geolocationError, setGeolocationError] = useState<string | null>(null);
   const [refreshToken, setRefreshToken] = useState(0);
@@ -103,20 +107,7 @@ export function WeatherStoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => saveSelectedCity(selectedCity), [selectedCity]);
   useEffect(() => savePreferences(preferences), [preferences]);
 
-  // Apply light/dark theme attribute on <html>
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', preferences.theme);
-  }, [preferences.theme]);
-
-  // Subtle single accent shift matched to current condition & theme
-  useEffect(() => {
-    if (!forecast) return;
-    const meta = getWeatherMeta(forecast.current.weatherCode, forecast.current.isDay);
-    const accent = preferences.theme === 'light' ? meta.accentLight : meta.accentDark;
-    document.documentElement.style.setProperty('--accent', accent);
-  }, [forecast, preferences.theme]);
-
-  // Fetch main forecast, air quality, and official alerts for selectedCity
+  // Fetch main forecast, air quality, and alerts for selectedCity
   useEffect(() => {
     const controller = new AbortController();
     const forceRefresh = forceRefreshRef.current;
@@ -134,7 +125,6 @@ export function WeatherStoreProvider({ children }: { children: ReactNode }) {
         if (controller.signal.aborted) return;
         setForecast(data);
         setForecastLoading(false);
-        // Single source of truth: overwrite selected city's quick summary directly from forecast.current
         setCitySummaries((prev) => ({
           ...prev,
           [selectedCity.id]: {
@@ -182,7 +172,15 @@ export function WeatherStoreProvider({ children }: { children: ReactNode }) {
     return () => controller.abort();
   }, [selectedCity, refreshToken]);
 
-  // Fetch lightweight current temperatures for global cities + saved & recent cities (excluding selected city so forecast remains authoritative)
+  // Dynamically sync CSS accent variable to current weather mood
+  useEffect(() => {
+    const accent = forecast
+      ? getWeatherMeta(forecast.current.weatherCode, forecast.current.isDay).accent
+      : '#82C9E8';
+    document.documentElement.style.setProperty('--aeris-accent', accent);
+  }, [forecast]);
+
+  // Fetch quick temperature summaries for ALL world cities + saved & recent cities in chunked batches
   const combinedCitiesKey = useMemo(() => {
     const ids = new Set<string>();
     WORLD_CITIES.forEach((c) => ids.add(c.id));
@@ -203,23 +201,10 @@ export function WeatherStoreProvider({ children }: { children: ReactNode }) {
     fetchBatchCitySummaries(list, controller.signal)
       .then((summaries) => {
         if (controller.signal.aborted) return;
-        setCitySummaries((prev) => {
-          const next = { ...prev, ...summaries };
-          // Keep authoritative current reading for the active city if already loaded
-          if (forecast && forecast.location.id === selectedCity.id) {
-            next[selectedCity.id] = {
-              id: selectedCity.id,
-              temperature: forecast.current.temperature,
-              weatherCode: forecast.current.weatherCode,
-              isDay: forecast.current.isDay,
-              fetchedAt: forecast.fetchedAt,
-            };
-          }
-          return next;
-        });
+        setCitySummaries((prev) => ({ ...prev, ...summaries }));
       })
       .catch(() => {
-        // Non-critical secondary entries display "—" if unavailable
+        // Non-critical secondary cards simply display "—" if unavailable
       });
 
     return () => controller.abort();
@@ -293,7 +278,7 @@ export function WeatherStoreProvider({ children }: { children: ReactNode }) {
       (err) => {
         if (err.code === err.PERMISSION_DENIED) {
           setGeolocationStatus('denied');
-          setGeolocationError('Location permission denied. Search for any city manually.');
+          setGeolocationError('Location permission denied. You can search for any city manually.');
         } else {
           setGeolocationStatus('error');
           setGeolocationError('Unable to retrieve your current location right now.');
@@ -339,6 +324,8 @@ export function WeatherStoreProvider({ children }: { children: ReactNode }) {
     setIsSearchOpen,
     isSettingsOpen,
     setIsSettingsOpen,
+    isSidebarCollapsed,
+    setIsSidebarCollapsed,
     geolocationStatus,
     geolocationError,
     selectCity,
@@ -349,6 +336,7 @@ export function WeatherStoreProvider({ children }: { children: ReactNode }) {
     updatePreferences,
     refreshAll,
     requestCurrentLocation,
+    lastUpdated: forecast?.fetchedAt ?? null,
   };
 
   return (

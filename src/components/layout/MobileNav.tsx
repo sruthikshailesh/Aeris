@@ -1,7 +1,9 @@
-import { Bookmark, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Bookmark, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { useWeatherStore } from '../../hooks/useWeatherStore';
 import { formatTemp } from '../../utils/units';
+import { WeatherIcon } from '../ui/WeatherIcon';
 import { NAV_ITEMS } from './Sidebar';
 
 export function MobileNav() {
@@ -12,15 +14,15 @@ export function MobileNav() {
     selectedCity,
     citySummaries,
     preferences,
-    forecast,
     selectCity,
   } = useWeatherStore();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   return (
     <>
+      {/* Accessible Mobile Bottom Navigation */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-line bg-bg px-2 py-1.5 lg:hidden"
+        className="glass-panel fixed inset-x-3 bottom-3 z-40 flex items-center justify-around rounded-2xl px-1.5 py-1.5 lg:hidden"
         aria-label="Mobile navigation"
       >
         {NAV_ITEMS.map((item) => {
@@ -32,82 +34,103 @@ export function MobileNav() {
               type="button"
               onClick={() => setActiveSection(item.id)}
               aria-current={active ? 'page' : undefined}
-              className={`flex flex-1 flex-col items-center gap-1 rounded-md py-1.5 text-xs transition ${
-                active ? 'font-medium text-accent' : 'text-ink-secondary'
+              className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl px-1.5 py-1.5 transition ${
+                active ? 'bg-white/[0.11] text-[#82C9E8]' : 'text-[#AAB5BA]'
               }`}
             >
-              <Icon size={18} strokeWidth={active ? 2 : 1.7} />
-              <span>{item.label}</span>
+              <Icon size={18} strokeWidth={active ? 2 : 1.6} />
+              <span className="truncate text-[10px] font-medium">{item.shortLabel}</span>
             </button>
           );
         })}
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
-          className="flex flex-1 flex-col items-center gap-1 rounded-md py-1.5 text-xs text-ink-secondary"
-          aria-label="Open saved places"
+          className="flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-1.5 text-[#AAB5BA] transition hover:text-[#F4F6F7]"
+          aria-label="Open saved locations drawer"
         >
-          <Bookmark size={18} strokeWidth={1.7} />
-          <span>Places</span>
+          <Menu size={18} strokeWidth={1.6} />
+          <span className="text-[10px] font-medium">Places</span>
         </button>
       </nav>
 
-      {drawerOpen && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/50 lg:hidden"
-          onClick={() => setDrawerOpen(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="flex h-full w-72 max-w-[85vw] flex-col border-l border-line bg-surface p-4"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Saved places"
+      {/* Saved Places Drawer */}
+      <AnimatePresence>
+        {drawerOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm lg:hidden"
+            onClick={() => setDrawerOpen(false)}
           >
-            <div className="flex items-center justify-between border-b border-line pb-3">
-              <span className="text-sm font-medium text-ink">Saved places</span>
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-md border border-line text-ink-secondary hover:text-ink"
-                aria-label="Close saved places"
-              >
-                <X size={16} />
-              </button>
-            </div>
-            <ul className="thin-scroll mt-3 flex-1 space-y-1 overflow-y-auto">
-              {savedCities.map((city) => {
-                const active = city.id === selectedCity.id;
-                const tempC =
-                  active && forecast && forecast.location.id === city.id
-                    ? forecast.current.temperature
-                    : citySummaries[city.id]?.temperature;
-                return (
-                  <li key={city.id}>
+            <motion.div
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="glass-panel flex h-full w-80 max-w-[85vw] flex-col p-5"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Saved locations"
+            >
+              <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                <div className="flex items-center gap-2 text-sm font-medium text-[#F4F6F7]">
+                  <Bookmark size={15} className="text-[#82C9E8]" />
+                  Saved Places
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(false)}
+                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-[#AAB5BA]"
+                  aria-label="Close drawer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+              <div className="aeris-scroll mt-4 flex-1 space-y-2 overflow-y-auto">
+                {savedCities.map((city) => {
+                  const summary = citySummaries[city.id];
+                  const active = city.id === selectedCity.id;
+                  return (
                     <button
+                      key={city.id}
                       type="button"
                       onClick={() => {
                         selectCity(city);
                         setDrawerOpen(false);
                       }}
-                      className={`flex w-full items-center justify-between rounded-md px-3 py-2.5 text-left text-sm ${
+                      className={`flex w-full items-center justify-between rounded-2xl border px-3.5 py-3 text-left transition ${
                         active
-                          ? 'bg-surface-subtle font-medium text-ink'
-                          : 'text-ink-secondary hover:bg-surface-hover'
+                          ? 'border-white/20 bg-white/[0.11] text-[#F4F6F7]'
+                          : 'border-white/8 bg-white/[0.04] text-[#AAB5BA]'
                       }`}
                     >
-                      <span className="truncate">{city.name}</span>
-                      <span className="tabular font-mono text-xs text-ink-secondary">
-                        {tempC !== undefined ? formatTemp(tempC, preferences.tempUnit) : '—'}
-                      </span>
+                      <div className="min-w-0 pr-2">
+                        <div className="truncate text-sm font-medium text-[#F4F6F7]">
+                          {city.name}
+                        </div>
+                        <div className="truncate text-xs text-[#74848B]">{city.country}</div>
+                      </div>
+                      {summary ? (
+                        <div className="flex items-center gap-2">
+                          <WeatherIcon code={summary.weatherCode} isDay={summary.isDay} size={16} />
+                          <span className="aeris-tabular text-base font-light text-[#F4F6F7]">
+                            {formatTemp(summary.temperature, preferences.tempUnit)}
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-[#74848B]">—</span>
+                      )}
                     </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </div>
-      )}
+                  );
+                })}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

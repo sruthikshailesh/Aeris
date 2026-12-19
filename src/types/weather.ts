@@ -1,15 +1,27 @@
-export type NavSection = 'overview' | 'forecast' | 'air-quality';
+export type NavSection =
+  | 'overview'
+  | 'explorer'
+  | 'analytics'
+  | 'air-quality'
+  | 'insights';
+
+export type WeatherConditionKey =
+  | 'sunny'
+  | 'cloudy'
+  | 'rainy'
+  | 'thunderstorm'
+  | 'snow'
+  | 'night';
 
 export type TempUnit = 'C' | 'F';
 export type WindUnit = 'kmh' | 'mph';
 export type TimeFormat = '12h' | '24h';
-export type ThemeMode = 'dark' | 'light';
 
 export interface UserPreferences {
   tempUnit: TempUnit;
   windUnit: WindUnit;
   timeFormat: TimeFormat;
-  theme: ThemeMode;
+  reducedMotion: boolean;
 }
 
 export interface CityLocation {

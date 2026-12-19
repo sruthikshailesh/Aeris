@@ -1,11 +1,10 @@
 import {
   Bookmark,
   BookmarkCheck,
-  Moon,
+  MapPin,
   RefreshCw,
   Search,
   Settings,
-  Sun,
 } from 'lucide-react';
 import { useLocalClock } from '../../hooks/useClock';
 import { useWeatherStore } from '../../hooks/useWeatherStore';
@@ -27,99 +26,108 @@ export function Header() {
 
   const timezone = forecast?.timezone || selectedCity.timezone || 'UTC';
   const { weekday, dateText, timeText } = useLocalClock(timezone, preferences.timeFormat);
+
   const isSaved = savedCities.some((c) => c.id === selectedCity.id);
 
+  const toggleTempUnit = () => {
+    const next = preferences.tempUnit === 'C' ? 'F' : 'C';
+    updatePreferences({ tempUnit: next });
+  };
+
   return (
-    <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-5">
+    <header className="flex flex-wrap items-center justify-between gap-4 pb-6 pt-1">
+      {/* Location & Local Clock */}
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <h1 className="truncate text-xl font-semibold tracking-tight text-ink sm:text-2xl">
-            {selectedCity.name}
-          </h1>
-          <span className="hidden text-sm text-ink-secondary sm:inline">
-            {selectedCity.country}
-          </span>
+          <div className="flex items-center gap-1.5 text-[#F4F6F7]">
+            <MapPin size={15} className="shrink-0 text-[#82C9E8]" strokeWidth={1.8} />
+            <h1 className="truncate text-lg font-normal tracking-tight sm:text-xl">
+              {selectedCity.name}
+            </h1>
+            {selectedCity.country && (
+              <span className="hidden text-sm font-light text-[#AAB5BA] sm:inline">
+                · {selectedCity.admin1 ? `${selectedCity.admin1}, ` : ''}
+                {selectedCity.country}
+              </span>
+            )}
+          </div>
           <button
             type="button"
             onClick={() => (isSaved ? removeSavedCity(selectedCity.id) : saveCity(selectedCity))}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-line text-ink-secondary transition hover:bg-surface-hover hover:text-ink"
-            aria-label={isSaved ? `Remove ${selectedCity.name} from saved places` : `Save ${selectedCity.name}`}
-            title={isSaved ? 'Remove from saved places' : 'Save place'}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.05] text-[#AAB5BA] transition hover:bg-white/12 hover:text-[#F2B879]"
+            aria-label={isSaved ? `Remove ${selectedCity.name} from saved` : `Save ${selectedCity.name}`}
+            title={isSaved ? 'Saved place (click to remove)' : 'Pin to saved places'}
           >
-            {isSaved ? <BookmarkCheck size={14} className="text-accent" /> : <Bookmark size={14} />}
+            {isSaved ? (
+              <BookmarkCheck size={14} className="text-[#F2B879]" />
+            ) : (
+              <Bookmark size={14} />
+            )}
           </button>
         </div>
-        <p className="tabular mt-1 text-xs text-ink-secondary">
-          {weekday}, {dateText} · <span className="font-mono">{timeText}</span>
+        <p className="aeris-tabular mt-0.5 text-xs tracking-wide text-[#AAB5BA]">
+          {weekday}, {dateText} <span className="mx-1.5 text-[#74848B]">•</span> {timeText}{' '}
+          <span className="text-[#74848B]">({timezone.replace(/_/g, ' ')})</span>
         </p>
       </div>
 
+      {/* Controls */}
       <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={() => setIsSearchOpen(true)}
-          className="inline-flex h-9 items-center gap-2 rounded-md border border-line bg-surface px-3 text-xs text-ink-secondary transition hover:border-line-strong hover:text-ink"
+          className="glass-pill inline-flex h-10 items-center gap-2.5 rounded-xl px-3.5 text-xs text-[#AAB5BA] transition hover:border-white/20 hover:bg-white/[0.11] hover:text-[#F4F6F7]"
           aria-label="Search cities"
         >
-          <Search size={14} />
-          <span className="hidden sm:inline">Search</span>
-          <kbd className="hidden rounded border border-line bg-surface-subtle px-1.5 py-0.5 font-mono text-[10px] text-ink-secondary md:inline">
+          <Search size={14} className="text-[#82C9E8]" />
+          <span className="hidden sm:inline">Search city…</span>
+          <kbd className="hidden rounded border border-white/10 bg-white/[0.05] px-1.5 py-0.5 text-[10px] text-[#74848B] md:inline">
             ⌘K
           </kbd>
         </button>
 
-        {/* °C / °F toggle */}
-        <div
-          className="flex h-9 items-center rounded-md border border-line bg-surface p-0.5 text-xs"
-          role="group"
-          aria-label="Temperature unit"
-        >
-          {(['C', 'F'] as const).map((unit) => {
-            const active = preferences.tempUnit === unit;
-            return (
-              <button
-                key={unit}
-                type="button"
-                onClick={() => updatePreferences({ tempUnit: unit })}
-                aria-pressed={active}
-                className={`h-full rounded px-2.5 font-medium transition ${
-                  active ? 'bg-surface-subtle text-ink' : 'text-ink-secondary hover:text-ink'
-                }`}
-              >
-                °{unit}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Light / Dark theme toggle */}
         <button
           type="button"
-          onClick={() =>
-            updatePreferences({ theme: preferences.theme === 'dark' ? 'light' : 'dark' })
-          }
-          className="flex h-9 w-9 items-center justify-center rounded-md border border-line bg-surface text-ink-secondary transition hover:border-line-strong hover:text-ink"
-          aria-label={`Switch to ${preferences.theme === 'dark' ? 'light' : 'dark'} mode`}
-          title={`Switch to ${preferences.theme === 'dark' ? 'light' : 'dark'} mode`}
+          onClick={toggleTempUnit}
+          className="glass-pill inline-flex h-10 items-center rounded-xl p-1 text-xs font-medium"
+          aria-label={`Switch temperature unit (currently °${preferences.tempUnit})`}
+          title="Toggle Celsius / Fahrenheit"
         >
-          {preferences.theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+          <span
+            className={`rounded-lg px-2.5 py-1 transition ${
+              preferences.tempUnit === 'C'
+                ? 'bg-white/15 text-[#F4F6F7]'
+                : 'text-[#74848B] hover:text-[#AAB5BA]'
+            }`}
+          >
+            °C
+          </span>
+          <span
+            className={`rounded-lg px-2.5 py-1 transition ${
+              preferences.tempUnit === 'F'
+                ? 'bg-white/15 text-[#F4F6F7]'
+                : 'text-[#74848B] hover:text-[#AAB5BA]'
+            }`}
+          >
+            °F
+          </span>
         </button>
 
         <button
           type="button"
           onClick={refreshAll}
           disabled={forecastLoading}
-          className="flex h-9 w-9 items-center justify-center rounded-md border border-line bg-surface text-ink-secondary transition hover:border-line-strong hover:text-ink disabled:opacity-50"
+          className="glass-pill flex h-10 w-10 items-center justify-center rounded-xl text-[#AAB5BA] transition hover:border-white/20 hover:bg-white/[0.11] hover:text-[#F4F6F7] disabled:opacity-50"
           aria-label="Refresh weather data"
-          title="Refresh"
+          title="Refresh live data"
         >
-          <RefreshCw size={14} className={forecastLoading ? 'animate-spin' : ''} />
+          <RefreshCw size={15} className={forecastLoading ? 'animate-spin text-[#82C9E8]' : ''} />
         </button>
 
         <button
           type="button"
           onClick={() => setIsSettingsOpen(true)}
-          className="flex h-9 w-9 items-center justify-center rounded-md border border-line bg-surface text-ink-secondary transition hover:border-line-strong hover:text-ink"
+          className="glass-pill flex h-10 w-10 items-center justify-center rounded-xl text-[#AAB5BA] transition hover:border-white/20 hover:bg-white/[0.11] hover:text-[#F4F6F7]"
           aria-label="Open settings"
           title="Settings"
         >

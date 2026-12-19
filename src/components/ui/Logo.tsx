@@ -27,7 +27,7 @@ export function Logo({ className = '', showWordmark = true }: LogoProps) {
           strokeLinecap="round"
         />
         {/* Primary barometric accent dot */}
-        <circle cx="18.6" cy="10.2" r="2.1" fill="var(--accent)" />
+        <circle cx="18.6" cy="10.2" r="2.1" fill="var(--aeris-accent, #82C9E8)" />
         {/* Two clean airflow lines */}
         <path
           d="M3.5 16h12.5"
@@ -40,11 +40,11 @@ export function Logo({ className = '', showWordmark = true }: LogoProps) {
           stroke="currentColor"
           strokeWidth="1.9"
           strokeLinecap="round"
-          opacity="0.6"
+          opacity="0.65"
         />
       </svg>
       {showWordmark && (
-        <span className="text-[15px] font-semibold tracking-tight text-ink">
+        <span className="text-[15px] font-semibold tracking-tight text-[#F4F6F7]">
           Aeris
         </span>
       )}
