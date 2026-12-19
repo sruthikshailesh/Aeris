@@ -10,6 +10,7 @@ import {
   Sparkles,
   Wind,
 } from 'lucide-react';
+import { WORLD_CITIES } from '../../data/worldCities';
 import { useWeatherStore } from '../../hooks/useWeatherStore';
 import type { NavSection } from '../../types/weather';
 import { formatTemp } from '../../utils/units';
@@ -49,7 +50,7 @@ export function Sidebar() {
     ? getWeatherMeta(forecast.current.weatherCode, forecast.current.isDay)
     : null;
 
-  const globeCities = [...savedCities, ...recentCities];
+  const globeCities = [...WORLD_CITIES, ...savedCities, ...recentCities];
 
   return (
     <motion.aside
@@ -254,6 +255,8 @@ export function Sidebar() {
           <InteractiveGlobe
             cities={globeCities}
             selectedCity={selectedCity}
+            citySummaries={citySummaries}
+            tempUnit={preferences.tempUnit}
             onSelectCity={selectCity}
             reducedMotion={preferences.reducedMotion}
           />

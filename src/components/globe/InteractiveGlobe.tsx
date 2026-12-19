@@ -1,12 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import type { CityLocation } from '../../types/weather';
+import type { CityLocation, CityQuickSummary, TempUnit } from '../../types/weather';
+import { formatTemp } from '../../utils/units';
 
 interface InteractiveGlobeProps {
   cities: CityLocation[];
   selectedCity: CityLocation;
+  citySummaries?: Record<string, CityQuickSummary>;
+  tempUnit?: TempUnit;
   onSelectCity: (city: CityLocation) => void;
   reducedMotion?: boolean;
+}
+
+function getTempPinColor(tempC?: number): string {
+  if (tempC === undefined) return '#82C9E8';
+  if (tempC >= 25) return '#F2B879';
+  if (tempC <= 8) return '#78DCEB';
+  return '#82C9E8';
 }
 
 function isWebGLAvailable(): boolean {
@@ -88,6 +98,8 @@ function StaticGlobeFallback({
 export function InteractiveGlobe({
   cities,
   selectedCity,
+  citySummaries = {},
+  tempUnit = 'C',
   onSelectCity,
   reducedMotion = false,
 }: InteractiveGlobeProps) {
@@ -96,13 +108,15 @@ export function InteractiveGlobe({
   const [hoveredCity, setHoveredCity] = useState<CityLocation | null>(null);
   const onSelectRef = useRef(onSelectCity);
   onSelectRef.current = onSelectCity;
+  const summariesRef = useRef(citySummaries);
+  summariesRef.current = citySummaries;
 
-  // Deduplicate city pins cleanly
+  // Deduplicate all world city pins cleanly
   const uniqueCities = useMemo(() => {
     const map = new Map<string, CityLocation>();
     map.set(selectedCity.id, selectedCity);
     cities.forEach((c) => map.set(c.id, c));
-    return Array.from(map.values()).slice(0, 12);
+    return Array.from(map.values());
   }, [cities, selectedCity]);
 
   const citiesRef = useRef(uniqueCities);
@@ -255,36 +269,41 @@ export function InteractiveGlobe({
       }
       markerMeshes.length = 0;
 
-      const pinGeo = new THREE.SphereGeometry(0.036, 14, 14);
+      const pinGeoSelected = new THREE.SphereGeometry(0.036, 12, 12);
+      const pinGeo = new THREE.SphereGeometry(0.019, 8, 8);
       const ringGeo = new THREE.RingGeometry(0.052, 0.072, 24);
 
       citiesRef.current.forEach((city) => {
         const isSelected = city.id === selectedIdRef.current;
-        const pos = latLonToVec3(city.latitude, city.longitude, radius + 0.025);
-        const color = isSelected ? '#F2B879' : '#82C9E8';
+        const pos = latLonToVec3(city.latitude, city.longitude, radius + (isSelected ? 0.028 : 0.018));
+        const tempC = summariesRef.current[city.id]?.temperature;
+        const color = isSelected ? '#F2B879' : getTempPinColor(tempC);
 
         const mesh = new THREE.Mesh(
-          pinGeo,
+          isSelected ? pinGeoSelected : pinGeo,
           new THREE.MeshBasicMaterial({ color: new THREE.Color(color) })
         );
         mesh.position.copy(pos);
         mesh.userData = { city };
         markersGroup.add(mesh);
 
-        const ring = new THREE.Mesh(
-          ringGeo,
-          new THREE.MeshBasicMaterial({
-            color: new THREE.Color(color),
-            transparent: true,
-            opacity: isSelected ? 0.72 : 0.28,
-            side: THREE.DoubleSide,
-          })
-        );
-        ring.position.copy(pos);
-        ring.lookAt(pos.clone().multiplyScalar(2));
-        markersGroup.add(ring);
-
-        markerMeshes.push({ mesh, ring, city });
+        if (isSelected) {
+          const ring = new THREE.Mesh(
+            ringGeo,
+            new THREE.MeshBasicMaterial({
+              color: new THREE.Color(color),
+              transparent: true,
+              opacity: 0.8,
+              side: THREE.DoubleSide,
+            })
+          );
+          ring.position.copy(pos);
+          ring.lookAt(pos.clone().multiplyScalar(2));
+          markersGroup.add(ring);
+          markerMeshes.push({ mesh, ring, city });
+        } else {
+          markerMeshes.push({ mesh, ring: mesh, city });
+        }
       });
     };
 
@@ -460,12 +479,17 @@ export function InteractiveGlobe({
       <div className="pointer-events-none absolute inset-x-3 bottom-2 flex items-center justify-between text-[10px] text-[#74848B]">
         <span className="truncate">
           {hoveredCity ? (
-            <span className="font-medium text-[#F4F6F7]">{hoveredCity.name}</span>
+            <span className="font-medium text-[#F4F6F7]">
+              {hoveredCity.name}
+              {citySummaries[hoveredCity.id]
+                ? ` · ${formatTemp(citySummaries[hoveredCity.id].temperature, tempUnit)}`
+                : ''}
+            </span>
           ) : (
-            'Drag · Click marker'
+            'Drag · Click any pin'
           )}
         </span>
-        <span className="shrink-0 text-[#82C9E8]/80">{uniqueCities.length} pins</span>
+        <span className="shrink-0 text-[#82C9E8]/80">{uniqueCities.length} global</span>
       </div>
     </div>
   );

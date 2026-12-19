@@ -2,19 +2,29 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
   Cloud,
+  Flame,
+  Globe2,
   Info,
   Layers,
+  Loader2,
   MapPin,
   Pause,
   Play,
   Radar,
   Search,
+  Snowflake,
   Wind,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  WORLD_CITIES,
+  WORLD_REGIONS,
+  type WorldRegion,
+} from '../../data/worldCities';
 import { useWeatherStore } from '../../hooks/useWeatherStore';
+import { reverseGeocode } from '../../services/geocoding';
 import { fetchRainViewerData } from '../../services/radar';
-import type { RadarData, RadarFrame } from '../../types/weather';
+import type { CityLocation, RadarData, RadarFrame } from '../../types/weather';
 import { degreesToCompass, formatTemp, formatWind } from '../../utils/units';
 import { getWeatherMeta } from '../../utils/weatherCodes';
 import { ErrorState } from '../ui/ErrorState';
@@ -22,11 +32,21 @@ import { GlassCard } from '../ui/GlassCard';
 import { WeatherIcon } from '../ui/WeatherIcon';
 
 type MapLayerMode = 'radar' | 'clouds' | 'wind';
+type SortMode = 'name' | 'warmest' | 'coldest';
+
+function getTempDotColor(tempC?: number): string {
+  if (tempC === undefined) return '#82C9E8';
+  if (tempC >= 30) return '#F09D58';
+  if (tempC >= 22) return '#F2B879';
+  if (tempC <= 4) return '#78DCEB';
+  return '#82C9E8';
+}
 
 export function ExplorerView() {
   const {
     selectedCity,
     savedCities,
+    recentCities,
     citySummaries,
     forecast,
     preferences,
@@ -38,6 +58,8 @@ export function ExplorerView() {
   const mapRef = useRef<L.Map | null>(null);
   const overlayLayerRef = useRef<L.TileLayer | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const selectCityRef = useRef(selectCity);
+  selectCityRef.current = selectCity;
 
   const [radarData, setRadarData] = useState<RadarData | null>(null);
   const [radarLoading, setRadarLoading] = useState(true);
@@ -46,6 +68,15 @@ export function ExplorerView() {
   const [layerMode, setLayerMode] = useState<MapLayerMode>('radar');
   const [frameIndex, setFrameIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
+
+  const [showAllStations, setShowAllStations] = useState(true);
+  const [mapZoom, setMapZoom] = useState(2);
+  const [pickingCoord, setPickingCoord] = useState(false);
+
+  // World board filters
+  const [regionFilter, setRegionFilter] = useState<'All' | WorldRegion>('All');
+  const [boardQuery, setBoardQuery] = useState('');
+  const [sortMode, setSortMode] = useState<SortMode>('name');
 
   // Fetch RainViewer real radar metadata
   const loadRadar = () => {
@@ -88,13 +119,18 @@ export function ExplorerView() {
   const safeFrameIdx = frames.length > 0 ? Math.min(frameIndex, frames.length - 1) : 0;
   const activeFrame = frames[safeFrameIdx] ?? null;
 
-  // Stop playing cleanly when switching to a layer without frames
   useEffect(() => {
     if (frames.length <= 1) setPlaying(false);
-    setFrameIndex(frames.length > 0 ? Math.max(0, Math.min(frames.length - 1, radarData?.past.length ? radarData.past.length - 1 : 0)) : 0);
+    setFrameIndex(
+      frames.length > 0
+        ? Math.max(
+            0,
+            Math.min(frames.length - 1, radarData?.past.length ? radarData.past.length - 1 : 0)
+          )
+        : 0
+    );
   }, [layerMode, frames.length, radarData?.past.length]);
 
-  // Playback timer
   useEffect(() => {
     if (!playing || frames.length <= 1) return;
     const id = window.setInterval(() => {
@@ -103,16 +139,17 @@ export function ExplorerView() {
     return () => window.clearInterval(id);
   }, [playing, frames.length]);
 
-  // Initialize Leaflet map once
+  // Initialize Leaflet map in panoramic World View so users immediately see the entire planet
   useEffect(() => {
     const container = mapContainerRef.current;
     if (!container || mapRef.current) return;
 
     const map = L.map(container, {
-      center: [selectedCity.latitude, selectedCity.longitude],
-      zoom: 6,
-      zoomControl: true,
+      center: [22, 12],
+      zoom: 2,
+      minZoom: 2,
       worldCopyJump: true,
+      zoomControl: true,
     });
 
     // Native dark slate basemap (Esri World Dark Gray Canvas — keyless, no watermark)
@@ -125,7 +162,7 @@ export function ExplorerView() {
       }
     ).addTo(map);
 
-    // Subtle borders & city/place reference labels rendered above base, below radar
+    // Subtle borders & city/place reference labels above base, below radar
     L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
       {
@@ -138,23 +175,31 @@ export function ExplorerView() {
     markersLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
+    map.on('zoomend', () => {
+      setMapZoom(map.getZoom());
+    });
+
+    // Click ANY point on Earth to fetch its real live weather!
+    map.on('click', async (ev: L.LeafletMouseEvent) => {
+      const { lat, lng } = ev.latlng;
+      // Wrap longitude cleanly to [-180, 180]
+      const wrappedLng = ((((lng + 180) % 360) + 360) % 360) - 180;
+      setPickingCoord(true);
+      try {
+        const picked = await reverseGeocode(lat, wrappedLng);
+        selectCityRef.current(picked);
+      } finally {
+        setPickingCoord(false);
+      }
+    });
+
     return () => {
       map.remove();
       mapRef.current = null;
       overlayLayerRef.current = null;
       markersLayerRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // Fly to selected city when it changes
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    map.flyTo([selectedCity.latitude, selectedCity.longitude], Math.max(map.getZoom(), 6), {
-      duration: 0.9,
-    });
-  }, [selectedCity.latitude, selectedCity.longitude]);
 
   // Update RainViewer tile overlay
   useEffect(() => {
@@ -174,56 +219,143 @@ export function ExplorerView() {
         : `${radarData.host}${activeFrame.path}/256/{z}/{x}/{y}/0/0_0.png`;
 
     const tileLayer = L.tileLayer(tileUrl, {
-      opacity: layerMode === 'radar' ? 0.62 : 0.45,
+      opacity: layerMode === 'radar' ? 0.56 : 0.44,
       zIndex: 20,
       maxNativeZoom: 7,
-      maxZoom: 18,
+      maxZoom: 16,
     });
     tileLayer.addTo(map);
     overlayLayerRef.current = tileLayer;
   }, [radarData, activeFrame, layerMode]);
 
-  // Render city markers
+  // All markers to render on the map
+  const mapCities = useMemo(() => {
+    const map = new Map<string, CityLocation>();
+    if (showAllStations) {
+      WORLD_CITIES.forEach((c) => map.set(c.id, c));
+    }
+    savedCities.forEach((c) => map.set(c.id, c));
+    recentCities.forEach((c) => map.set(c.id, c));
+    map.set(selectedCity.id, selectedCity);
+    return Array.from(map.values());
+  }, [showAllStations, savedCities, recentCities, selectedCity]);
+
+  // Render zoom-aware global city markers
   useEffect(() => {
     const group = markersLayerRef.current;
     if (!group) return;
     group.clearLayers();
 
-    const cityMap = new Map(savedCities.map((c) => [c.id, c]));
-    cityMap.set(selectedCity.id, selectedCity);
+    const showLabels = mapZoom >= 4;
 
-    cityMap.forEach((city) => {
+    mapCities.forEach((city) => {
       const isSelected = city.id === selectedCity.id;
       const summary = citySummaries[city.id];
       const tempText = summary
         ? formatTemp(summary.temperature, preferences.tempUnit)
         : '';
+      const dotColor = isSelected ? '#F2B879' : getTempDotColor(summary?.temperature);
+      const condLabel = summary
+        ? getWeatherMeta(summary.weatherCode, summary.isDay).shortLabel
+        : '';
+
+      const compact = !showLabels && !isSelected;
 
       const icon = L.divIcon({
         className: 'aeris-map-marker',
-        html: `<div style="display:flex;align-items:center;gap:6px;transform:translate(-50%,-50%);white-space:nowrap;padding:4px 9px;border-radius:999px;background:${
-          isSelected ? 'rgba(14,24,30,0.92)' : 'rgba(14,24,30,0.74)'
-        };border:1px solid ${
-          isSelected ? 'rgba(242,184,121,0.85)' : 'rgba(130,201,232,0.45)'
-        };box-shadow:0 8px 20px rgba(0,0,0,0.4);backdrop-filter:blur(10px);font-family:Manrope,Inter,sans-serif;">
-          <span style="width:7px;height:7px;border-radius:999px;background:${
-            isSelected ? '#F2B879' : '#82C9E8'
-          };display:inline-block;"></span>
-          <span style="font-size:11px;color:#F4F6F7;font-weight:${isSelected ? 500 : 400};">${city.name}</span>
-          ${
-            tempText
-              ? `<span style="font-size:11px;color:#AAB5BA;">${tempText}</span>`
-              : ''
-          }
-        </div>`,
+        html: compact
+          ? `<div style="display:flex;align-items:center;gap:4px;transform:translate(-50%,-50%);white-space:nowrap;padding:2px 6px;border-radius:999px;background:rgba(11,20,25,0.78);border:1px solid rgba(255,255,255,0.16);box-shadow:0 4px 12px rgba(0,0,0,0.45);backdrop-filter:blur(8px);font-family:Manrope,Inter,sans-serif;cursor:pointer;">
+              <span style="width:5.5px;height:5.5px;border-radius:999px;background:${dotColor};display:inline-block;flex-shrink:0;"></span>
+              ${
+                tempText
+                  ? `<span style="font-size:10px;color:#F4F6F7;font-weight:500;">${tempText}</span>`
+                  : ''
+              }
+            </div>`
+          : `<div style="display:flex;align-items:center;gap:6px;transform:translate(-50%,-50%);white-space:nowrap;padding:4px 9px;border-radius:999px;background:${
+              isSelected ? 'rgba(14,24,30,0.95)' : 'rgba(14,24,30,0.78)'
+            };border:1px solid ${
+              isSelected ? 'rgba(242,184,121,0.9)' : 'rgba(130,201,232,0.45)'
+            };box-shadow:0 8px 20px rgba(0,0,0,0.45);backdrop-filter:blur(10px);font-family:Manrope,Inter,sans-serif;cursor:pointer;">
+              <span style="width:7px;height:7px;border-radius:999px;background:${dotColor};display:inline-block;flex-shrink:0;"></span>
+              <span style="font-size:11px;color:#F4F6F7;font-weight:${isSelected ? 600 : 400};">${city.name}</span>
+              ${
+                tempText
+                  ? `<span style="font-size:11px;color:#AAB5BA;">${tempText}</span>`
+                  : ''
+              }
+            </div>`,
         iconSize: [0, 0],
       });
 
-      const marker = L.marker([city.latitude, city.longitude], { icon });
-      marker.on('click', () => selectCity(city));
+      const marker = L.marker([city.latitude, city.longitude], {
+        icon,
+        zIndexOffset: isSelected ? 1000 : 0,
+      });
+
+      marker.bindTooltip(
+        `${city.name}, ${city.country}${tempText ? ` · ${tempText}` : ''}${condLabel ? ` · ${condLabel}` : ''}`,
+        { direction: 'top', offset: [0, -10], opacity: 0.95 }
+      );
+
+      marker.on('click', (ev) => {
+        L.DomEvent.stopPropagation(ev);
+        selectCity(city);
+      });
       marker.addTo(group);
     });
-  }, [savedCities, selectedCity, citySummaries, preferences.tempUnit, selectCity]);
+  }, [mapCities, mapZoom, selectedCity.id, citySummaries, preferences.tempUnit, selectCity]);
+
+  const handleWorldView = () => {
+    mapRef.current?.flyTo([22, 12], 2, { duration: 0.85 });
+  };
+
+  const handleFocusCity = (city: CityLocation) => {
+    selectCity(city);
+    mapRef.current?.flyTo([city.latitude, city.longitude], 5, { duration: 0.85 });
+  };
+
+  // Global extremes snapshot
+  const globalStats = useMemo(() => {
+    const withTemps = WORLD_CITIES.map((city) => ({
+      city,
+      summary: citySummaries[city.id],
+    })).filter((x): x is { city: (typeof WORLD_CITIES)[number]; summary: NonNullable<typeof x.summary> } => Boolean(x.summary));
+
+    if (withTemps.length === 0) return null;
+    const sorted = [...withTemps].sort(
+      (a, b) => b.summary.temperature - a.summary.temperature
+    );
+    return {
+      count: withTemps.length,
+      warmest: sorted[0],
+      coldest: sorted[sorted.length - 1],
+    };
+  }, [citySummaries]);
+
+  // Filtered & sorted World Weather Board
+  const boardCities = useMemo(() => {
+    const q = boardQuery.trim().toLowerCase();
+    const list = WORLD_CITIES.filter((c) => {
+      if (regionFilter !== 'All' && c.region !== regionFilter) return false;
+      if (q && !c.name.toLowerCase().includes(q) && !c.country.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+
+    if (sortMode === 'warmest') {
+      return [...list].sort(
+        (a, b) => (citySummaries[b.id]?.temperature ?? -999) - (citySummaries[a.id]?.temperature ?? -999)
+      );
+    }
+    if (sortMode === 'coldest') {
+      return [...list].sort(
+        (a, b) => (citySummaries[a.id]?.temperature ?? 999) - (citySummaries[b.id]?.temperature ?? 999)
+      );
+    }
+    return [...list].sort((a, b) => a.name.localeCompare(b.name));
+  }, [regionFilter, boardQuery, sortMode, citySummaries]);
 
   const activeTimeLabel = activeFrame
     ? new Intl.DateTimeFormat('en-US', {
@@ -243,26 +375,49 @@ export function ExplorerView() {
     : null;
 
   return (
-    <div className="space-y-5 pb-8">
+    <div className="space-y-6 pb-8">
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-light tracking-tight text-[#F4F6F7]">
-            Weather Explorer
+            Global Weather Explorer
           </h2>
           <p className="text-xs text-[#AAB5BA]">
-            Interactive precipitation radar and infrared cloud satellite imagery
+            Live weather across {WORLD_CITIES.length} world cities — click any marker or any point on the map
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsSearchOpen(true)}
-          className="glass-pill inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs text-[#F4F6F7] transition hover:bg-white/[0.12]"
-        >
-          <Search size={13} className="text-[#82C9E8]" />
-          Jump to city
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowAllStations((s) => !s)}
+            className={`glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs transition ${
+              showAllStations
+                ? 'border-[#82C9E8]/40 bg-[#82C9E8]/15 text-[#F4F6F7]'
+                : 'text-[#AAB5BA] hover:bg-white/[0.1]'
+            }`}
+          >
+            <Globe2 size={13} className="text-[#82C9E8]" />
+            All World Pins ({WORLD_CITIES.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={handleWorldView}
+            className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs text-[#F4F6F7] transition hover:bg-white/[0.12]"
+          >
+            World View
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsSearchOpen(true)}
+            className="glass-pill inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs text-[#F4F6F7] transition hover:bg-white/[0.12]"
+          >
+            <Search size={13} className="text-[#82C9E8]" />
+            Search any city
+          </button>
+        </div>
       </div>
 
       {radarError && (
@@ -280,7 +435,7 @@ export function ExplorerView() {
           <div
             ref={mapContainerRef}
             className="h-[460px] w-full sm:h-[540px] lg:h-[600px]"
-            aria-label="Interactive weather radar map"
+            aria-label="Interactive global weather radar map"
           />
 
           {/* Top-right Layer Switcher */}
@@ -310,15 +465,27 @@ export function ExplorerView() {
             })}
           </div>
 
+          {/* Click-anywhere hint / loading badge */}
+          <div className="glass-panel absolute left-3.5 top-3.5 z-[400] flex items-center gap-2 rounded-xl px-3 py-1.5 text-[11px] text-[#AAB5BA]">
+            {pickingCoord ? (
+              <>
+                <Loader2 size={12} className="animate-spin text-[#82C9E8]" />
+                <span className="text-[#F4F6F7]">Resolving clicked location…</span>
+              </>
+            ) : (
+              <span>Click anywhere on Earth to inspect live weather</span>
+            )}
+          </div>
+
           {/* Honest Wind Layer Unavailable Banner */}
           {layerMode === 'wind' && (
-            <div className="glass-panel absolute left-3.5 top-3.5 z-[400] max-w-xs rounded-2xl p-3.5 text-xs">
+            <div className="glass-panel absolute left-3.5 top-14 z-[400] max-w-xs rounded-2xl p-3.5 text-xs">
               <div className="flex items-center gap-2 font-medium text-[#F2B879]">
                 <Info size={14} />
                 Wind Vector Layer Unavailable
               </div>
               <p className="mt-1.5 leading-relaxed text-[#AAB5BA]">
-                Free open tile providers do not supply animated global wind particle tiles. Live station wind telemetry for {selectedCity.name} is displayed in the side panel instead of a synthetic overlay.
+                Free open tile providers do not supply animated global wind particle tiles. Live station wind telemetry for {selectedCity.name} is displayed in the side panel instead.
               </p>
             </div>
           )}
@@ -369,13 +536,13 @@ export function ExplorerView() {
           )}
         </div>
 
-        {/* Side Info & Legend */}
+        {/* Side Info, Global Snapshot & Legend */}
         <div className="space-y-4 xl:col-span-3">
           {/* Selected Location Snapshot */}
-          <GlassCard className="p-5 space-y-4">
+          <GlassCard className="space-y-4 p-5">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-[#74848B]">
+                <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-[#AAB5BA]">
                   <MapPin size={11} className="text-[#F2B879]" />
                   Active Marker
                 </div>
@@ -403,7 +570,7 @@ export function ExplorerView() {
                 </div>
                 <div className="grid grid-cols-2 gap-2.5 text-xs">
                   <div className="rounded-xl bg-white/[0.04] p-2.5">
-                    <div className="text-[10px] text-[#74848B]">Wind</div>
+                    <div className="text-[10px] text-[#AAB5BA]">Wind</div>
                     <div className="aeris-tabular mt-0.5 text-[#F4F6F7]">
                       {formatWind(forecast.current.windSpeed, preferences.windUnit)}{' '}
                       <span className="text-[#82C9E8]">
@@ -412,7 +579,7 @@ export function ExplorerView() {
                     </div>
                   </div>
                   <div className="rounded-xl bg-white/[0.04] p-2.5">
-                    <div className="text-[10px] text-[#74848B]">Cloud Cover</div>
+                    <div className="text-[10px] text-[#AAB5BA]">Cloud Cover</div>
                     <div className="aeris-tabular mt-0.5 text-[#F4F6F7]">
                       {forecast.current.cloudCover}%
                     </div>
@@ -422,8 +589,52 @@ export function ExplorerView() {
             )}
           </GlassCard>
 
+          {/* Global Extremes Snapshot */}
+          {globalStats && (
+            <GlassCard className="space-y-3 p-5">
+              <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-[0.14em] text-[#AAB5BA]">
+                <span>Global Extremes</span>
+                <span className="text-[#82C9E8]">{globalStats.count} live</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => handleFocusCity(globalStats.warmest.city)}
+                className="flex w-full items-center justify-between rounded-xl border border-white/8 bg-white/[0.04] px-3 py-2.5 text-left transition hover:border-[#F2B879]/40 hover:bg-white/[0.08]"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <Flame size={15} className="shrink-0 text-[#F2B879]" />
+                  <div className="min-w-0">
+                    <div className="text-[10px] uppercase tracking-wider text-[#AAB5BA]">Warmest</div>
+                    <div className="truncate text-xs text-[#F4F6F7]">{globalStats.warmest.city.name}</div>
+                  </div>
+                </div>
+                <span className="aeris-tabular text-lg font-light text-[#F2B879]">
+                  {formatTemp(globalStats.warmest.summary.temperature, preferences.tempUnit)}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleFocusCity(globalStats.coldest.city)}
+                className="flex w-full items-center justify-between rounded-xl border border-white/8 bg-white/[0.04] px-3 py-2.5 text-left transition hover:border-[#78DCEB]/40 hover:bg-white/[0.08]"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <Snowflake size={15} className="shrink-0 text-[#78DCEB]" />
+                  <div className="min-w-0">
+                    <div className="text-[10px] uppercase tracking-wider text-[#AAB5BA]">Coldest</div>
+                    <div className="truncate text-xs text-[#F4F6F7]">{globalStats.coldest.city.name}</div>
+                  </div>
+                </div>
+                <span className="aeris-tabular text-lg font-light text-[#78DCEB]">
+                  {formatTemp(globalStats.coldest.summary.temperature, preferences.tempUnit)}
+                </span>
+              </button>
+            </GlassCard>
+          )}
+
           {/* Radar Legend */}
-          <GlassCard className="p-5 space-y-3">
+          <GlassCard className="space-y-3 p-5">
             <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#AAB5BA]">
               <Layers size={13} className="text-[#82C9E8]" />
               {layerMode === 'clouds' ? 'Cloud IR Legend' : 'Precipitation Legend'}
@@ -460,7 +671,7 @@ export function ExplorerView() {
                 </div>
               </>
             ) : (
-              <p className="text-xs text-[#74848B]">
+              <p className="text-xs text-[#AAB5BA]">
                 Live gridded wind vector tiles are not bundled in this free open-data stack.
               </p>
             )}
@@ -470,6 +681,129 @@ export function ExplorerView() {
           </GlassCard>
         </div>
       </div>
+
+      {/* World Weather Board — Browse every continent live */}
+      <section className="space-y-4 pt-2" aria-label="World weather board">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-base font-normal text-[#F4F6F7]">
+              World Weather Board
+            </h3>
+            <p className="text-xs text-[#AAB5BA]">
+              Live readings across {boardCities.length} major global cities · click any card to inspect full forecast
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Inline filter */}
+            <div className="glass-pill flex items-center gap-2 rounded-xl px-3 py-1.5">
+              <Search size={13} className="text-[#AAB5BA]" />
+              <input
+                type="text"
+                value={boardQuery}
+                onChange={(e) => setBoardQuery(e.target.value)}
+                placeholder="Filter city or country…"
+                className="w-36 bg-transparent text-xs text-[#F4F6F7] placeholder:text-[#74848B] focus:outline-none sm:w-44"
+                aria-label="Filter world cities"
+              />
+            </div>
+
+            {/* Sort toggle */}
+            <div className="flex rounded-xl border border-white/10 bg-white/[0.04] p-1 text-[11px]">
+              {([
+                { id: 'name', label: 'A–Z' },
+                { id: 'warmest', label: 'Warmest' },
+                { id: 'coldest', label: 'Coldest' },
+              ] as const).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setSortMode(opt.id)}
+                  className={`rounded-lg px-2.5 py-1 transition ${
+                    sortMode === opt.id
+                      ? 'bg-white/[0.14] text-[#F4F6F7]'
+                      : 'text-[#AAB5BA] hover:text-[#F4F6F7]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Continent Filter Pills */}
+        <div className="aeris-scroll flex gap-2 overflow-x-auto pb-1">
+          {WORLD_REGIONS.map((region) => {
+            const active = regionFilter === region;
+            return (
+              <button
+                key={region}
+                type="button"
+                onClick={() => setRegionFilter(region)}
+                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs transition ${
+                  active
+                    ? 'border-[#82C9E8]/50 bg-[#82C9E8]/15 text-[#F4F6F7]'
+                    : 'border-white/10 bg-white/[0.04] text-[#AAB5BA] hover:bg-white/[0.08] hover:text-[#F4F6F7]'
+                }`}
+              >
+                {region}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Global Cities Grid */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+          {boardCities.map((city) => {
+            const summary = citySummaries[city.id];
+            const active = city.id === selectedCity.id;
+            const cityMeta = summary
+              ? getWeatherMeta(summary.weatherCode, summary.isDay)
+              : null;
+
+            return (
+              <button
+                key={city.id}
+                type="button"
+                onClick={() => handleFocusCity(city)}
+                className={`flex items-center justify-between gap-3 rounded-2xl border p-4 text-left transition ${
+                  active
+                    ? 'glass-card border-[#F2B879]/50 bg-white/[0.12]'
+                    : 'glass-card glass-card-hover'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-normal text-[#F4F6F7]">
+                    {city.name}
+                  </div>
+                  <div className="truncate text-[11px] text-[#AAB5BA]">
+                    {city.country} · {city.region}
+                  </div>
+                  <div className="mt-1 text-[10px] text-[#82C9E8]">
+                    {cityMeta ? cityMeta.shortLabel : 'Loading…'}
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  {summary && (
+                    <WeatherIcon
+                      code={summary.weatherCode}
+                      isDay={summary.isDay}
+                      size={18}
+                    />
+                  )}
+                  <span className="aeris-tabular text-2xl font-extralight text-[#F4F6F7]">
+                    {summary
+                      ? formatTemp(summary.temperature, preferences.tempUnit)
+                      : '—'}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }

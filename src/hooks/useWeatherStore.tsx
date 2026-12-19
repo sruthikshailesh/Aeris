@@ -17,6 +17,7 @@ import type {
   UserPreferences,
   WeatherForecast,
 } from '../types/weather';
+import { WORLD_CITIES } from '../data/worldCities';
 import { fetchAirQuality } from '../services/airQuality';
 import { fetchWeatherAlerts } from '../services/alerts';
 import { reverseGeocode } from '../services/geocoding';
@@ -179,9 +180,10 @@ export function WeatherStoreProvider({ children }: { children: ReactNode }) {
     document.documentElement.style.setProperty('--aeris-accent', accent);
   }, [forecast]);
 
-  // Fetch quick temperature summaries for saved & recent cities in one batch
+  // Fetch quick temperature summaries for ALL world cities + saved & recent cities in chunked batches
   const combinedCitiesKey = useMemo(() => {
     const ids = new Set<string>();
+    WORLD_CITIES.forEach((c) => ids.add(c.id));
     savedCities.forEach((c) => ids.add(c.id));
     recentCities.forEach((c) => ids.add(c.id));
     return Array.from(ids).sort().join('|');
@@ -190,6 +192,7 @@ export function WeatherStoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const controller = new AbortController();
     const map = new Map<string, CityLocation>();
+    WORLD_CITIES.forEach((c) => map.set(c.id, c));
     savedCities.forEach((c) => map.set(c.id, c));
     recentCities.forEach((c) => map.set(c.id, c));
     const list = Array.from(map.values());

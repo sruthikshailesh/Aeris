@@ -197,17 +197,14 @@ export async function fetchWeatherForecast(
 }
 
 /**
- * Fetches lightweight current summaries for a batch of saved/recent cities in one request.
+ * Fetches lightweight current summaries for batches of cities in chunked requests
+ * (keeping URL lengths safe and avoiding unnecessary API calls).
  */
 export async function fetchBatchCitySummaries(
   cities: CityLocation[],
   signal?: AbortSignal
 ): Promise<Record<string, CityQuickSummary>> {
   if (cities.length === 0) return {};
-
-  const lats = cities.map((c) => c.latitude.toFixed(4)).join(',');
-  const lons = cities.map((c) => c.longitude.toFixed(4)).join(',');
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,weather_code,is_day&timezone=auto`;
 
   type SingleResp = {
     current?: {
@@ -217,24 +214,39 @@ export async function fetchBatchCitySummaries(
     };
   };
 
-  const raw = await fetchJson<SingleResp | SingleResp[]>(url, {
-    signal,
-    ttlMs: 5 * 60 * 1000,
-  });
+  const CHUNK_SIZE = 32;
+  const chunks: CityLocation[][] = [];
+  for (let i = 0; i < cities.length; i += CHUNK_SIZE) {
+    chunks.push(cities.slice(i, i + CHUNK_SIZE));
+  }
 
-  const arr = Array.isArray(raw) ? raw : [raw];
   const map: Record<string, CityQuickSummary> = {};
-  cities.forEach((city, idx) => {
-    const entry = arr[idx]?.current;
-    if (entry) {
-      map[city.id] = {
-        id: city.id,
-        temperature: entry.temperature_2m,
-        weatherCode: entry.weather_code,
-        isDay: entry.is_day === 1,
-        fetchedAt: Date.now(),
-      };
-    }
-  });
+  await Promise.all(
+    chunks.map(async (chunk) => {
+      const lats = chunk.map((c) => c.latitude.toFixed(4)).join(',');
+      const lons = chunk.map((c) => c.longitude.toFixed(4)).join(',');
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,weather_code,is_day&timezone=auto`;
+
+      const raw = await fetchJson<SingleResp | SingleResp[]>(url, {
+        signal,
+        ttlMs: 5 * 60 * 1000,
+      });
+
+      const arr = Array.isArray(raw) ? raw : [raw];
+      chunk.forEach((city, idx) => {
+        const entry = arr[idx]?.current;
+        if (entry) {
+          map[city.id] = {
+            id: city.id,
+            temperature: entry.temperature_2m,
+            weatherCode: entry.weather_code,
+            isDay: entry.is_day === 1,
+            fetchedAt: Date.now(),
+          };
+        }
+      });
+    })
+  );
+
   return map;
 }
