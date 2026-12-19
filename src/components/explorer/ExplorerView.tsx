@@ -29,6 +29,8 @@ import { getWeatherMeta } from '../../utils/weatherCodes';
 import { ErrorState } from '../ui/ErrorState';
 import { GlassCard } from '../ui/GlassCard';
 import { WeatherIcon } from '../ui/WeatherIcon';
+import { CloudCanvasOverlay } from './CloudCanvasOverlay';
+import { WindCanvasOverlay } from './WindCanvasOverlay';
 
 type MapLayerMode = 'radar' | 'clouds' | 'wind';
 type SortMode = 'name' | 'warmest' | 'coldest';
@@ -39,21 +41,6 @@ function getTempDotColor(tempC?: number): string {
   if (tempC >= 22) return '#F2B879';
   if (tempC <= 4) return '#78DCEB';
   return '#82C9E8';
-}
-
-function getWindArrowColor(kmh?: number): string {
-  if (kmh === undefined) return '#82C9E8';
-  if (kmh >= 30) return '#F09D58';
-  if (kmh >= 15) return '#F2B879';
-  return '#78DCEB';
-}
-
-function getCloudCircleStyle(pct?: number): { fill: string; stroke: string; size: number } {
-  const v = pct ?? 0;
-  if (v >= 75) return { fill: 'rgba(232,240,246,0.46)', stroke: 'rgba(244,248,252,0.75)', size: 34 };
-  if (v >= 45) return { fill: 'rgba(182,212,232,0.34)', stroke: 'rgba(200,224,240,0.6)', size: 26 };
-  if (v >= 15) return { fill: 'rgba(130,201,232,0.22)', stroke: 'rgba(130,201,232,0.45)', size: 20 };
-  return { fill: 'rgba(242,184,121,0.14)', stroke: 'rgba(242,184,121,0.42)', size: 16 };
 }
 
 export function ExplorerView() {
@@ -86,6 +73,7 @@ export function ExplorerView() {
   const [showAllStations, setShowAllStations] = useState(true);
   const [mapZoom, setMapZoom] = useState(2);
   const [pickingCoord, setPickingCoord] = useState(false);
+  const [mapInstance, setMapInstance] = useState<L.Map | null>(null);
 
   // World board filters
   const [regionFilter, setRegionFilter] = useState<'All' | WorldRegion>('All');
@@ -188,6 +176,7 @@ export function ExplorerView() {
 
     markersLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
+    setMapInstance(map);
 
     map.on('zoomend', () => {
       setMapZoom(map.getZoom());
@@ -210,6 +199,7 @@ export function ExplorerView() {
     return () => {
       map.remove();
       mapRef.current = null;
+      setMapInstance(null);
       overlayLayerRef.current = null;
       markersLayerRef.current = null;
     };
@@ -287,32 +277,26 @@ export function ExplorerView() {
       let tooltipText = `${city.name}, ${city.country}${tempText ? ` · ${tempText}` : ''}${condLabel ? ` · ${condLabel}` : ''}`;
 
       if (layerMode === 'wind' && summary?.windSpeed !== undefined && summary?.windDirection !== undefined) {
-        const arrowColor = isSelected ? '#FFFFFF' : getWindArrowColor(summary.windSpeed);
-        // Meteorological wind_direction_10m is where wind blows FROM; add 180° to point where it travels TO.
-        const travelDeg = (summary.windDirection + 180) % 360;
         const speedLabel = formatWind(summary.windSpeed, preferences.windUnit);
-        const speedNum = Math.round(
-          preferences.windUnit === 'mph' ? summary.windSpeed * 0.621371 : summary.windSpeed
-        );
-        markerHtml = `<div style="display:flex;align-items:center;gap:4px;transform:translate(-50%,-50%);white-space:nowrap;padding:3px 7px;border-radius:999px;background:${
-          isSelected ? 'rgba(20,42,64,0.94)' : 'rgba(11,20,25,0.82)'
-        };border:1px solid ${
-          isSelected ? '#F2B879' : 'rgba(255,255,255,0.16)'
-        };box-shadow:0 4px 12px rgba(0,0,0,0.45);backdrop-filter:blur(8px);font-family:Manrope,Inter,sans-serif;cursor:pointer;">
-          <svg width="13" height="13" viewBox="0 0 16 16" style="transform:rotate(${travelDeg}deg);flex-shrink:0;" aria-hidden="true">
-            <path d="M8 1.5 L12.2 12.5 L8 9.8 L3.8 12.5 Z" fill="${arrowColor}" />
-          </svg>
-          <span style="font-size:10px;color:#F4F6F7;font-weight:500;">${showLabels || isSelected ? `${city.name} · ${speedNum}` : speedNum}</span>
-        </div>`;
+        markerHtml = isSelected
+          ? `<div style="display:flex;align-items:center;gap:5px;transform:translate(-50%,-50%);white-space:nowrap;padding:3px 8px;border-radius:999px;background:rgba(13,30,50,0.9);border:1px solid #F2B879;box-shadow:0 6px 16px rgba(0,0,0,0.45);font-family:Manrope,Inter,sans-serif;cursor:pointer;">
+              <span style="width:6px;height:6px;border-radius:999px;background:#F2B879;display:inline-block;"></span>
+              <span style="font-size:11px;color:#FFFFFF;font-weight:500;">${city.name} · ${speedLabel}</span>
+            </div>`
+          : `<div style="width:12px;height:12px;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;cursor:pointer;">
+              <span style="width:5px;height:5px;border-radius:999px;background:rgba(244,248,252,0.72);box-shadow:0 0 6px rgba(120,220,235,0.6);"></span>
+            </div>`;
         tooltipText = `${city.name}: ${speedLabel} from ${degreesToCompass(summary.windDirection)} (${Math.round(summary.windDirection)}°)`;
       } else if (layerMode === 'clouds' && summary?.cloudCover !== undefined) {
-        const cStyle = getCloudCircleStyle(summary.cloudCover);
         const pct = Math.round(summary.cloudCover);
-        markerHtml = `<div style="position:relative;display:flex;align-items:center;justify-content:center;width:${cStyle.size}px;height:${cStyle.size}px;transform:translate(-50%,-50%);border-radius:999px;background:${cStyle.fill};border:1.25px solid ${
-          isSelected ? '#F2B879' : cStyle.stroke
-        };box-shadow:0 4px 14px rgba(0,0,0,0.28);backdrop-filter:blur(4px);font-family:Manrope,Inter,sans-serif;cursor:pointer;">
-          <span style="font-size:${cStyle.size >= 26 ? '9.5px' : '8.5px'};color:#FFFFFF;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,0.65);">${pct}%</span>
-        </div>`;
+        markerHtml = isSelected
+          ? `<div style="display:flex;align-items:center;gap:5px;transform:translate(-50%,-50%);white-space:nowrap;padding:3px 8px;border-radius:999px;background:rgba(13,30,50,0.9);border:1px solid #F2B879;box-shadow:0 6px 16px rgba(0,0,0,0.45);font-family:Manrope,Inter,sans-serif;cursor:pointer;">
+              <span style="width:6px;height:6px;border-radius:999px;background:#F2B879;display:inline-block;"></span>
+              <span style="font-size:11px;color:#FFFFFF;font-weight:500;">${city.name} · ${pct}%</span>
+            </div>`
+          : `<div style="width:12px;height:12px;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;cursor:pointer;">
+              <span style="width:5px;height:5px;border-radius:999px;background:${pct >= 50 ? 'rgba(255,255,255,0.8)' : 'rgba(242,184,121,0.72)'};box-shadow:0 0 6px rgba(0,0,0,0.45);"></span>
+            </div>`;
         tooltipText = `${city.name}: ${pct}% cloud cover · ${condLabel}`;
       } else {
         const compact = !showLabels && !isSelected;
@@ -485,6 +469,20 @@ export function ExplorerView() {
             aria-label="Interactive global weather radar map"
           />
 
+          {/* Live animated atmospheric overlays (pointer-events-none so map panning/clicking works seamlessly) */}
+          <CloudCanvasOverlay
+            map={mapInstance}
+            cities={mapCities}
+            summaries={citySummaries}
+            active={layerMode === 'clouds'}
+          />
+          <WindCanvasOverlay
+            map={mapInstance}
+            cities={mapCities}
+            summaries={citySummaries}
+            active={layerMode === 'wind'}
+          />
+
           {/* Top-right Layer Switcher */}
           <div className="glass-panel absolute right-3.5 top-3.5 z-[400] flex flex-col gap-1 rounded-2xl p-1.5 sm:flex-row">
             {([
@@ -527,13 +525,13 @@ export function ExplorerView() {
           {/* Live Layer Hint */}
           {layerMode === 'clouds' && (!radarData || radarData.satellite.length === 0) && (
             <div className="glass-panel absolute bottom-4 left-3.5 z-[400] max-w-xs rounded-xl px-3 py-2 text-[11px] leading-relaxed text-white/90">
-              Showing live cloud cover (%) across {WORLD_CITIES.length} stations from Open-Meteo (RainViewer satellite IR tiles are offline on the free tier).
+              Hovering cloud field interpolated from {WORLD_CITIES.length} live Open-Meteo stations. Hover any dot for exact %.
             </div>
           )}
 
           {layerMode === 'wind' && (
             <div className="glass-panel absolute bottom-4 left-3.5 z-[400] max-w-xs rounded-xl px-3 py-2 text-[11px] leading-relaxed text-white/90">
-              Live 10 m wind arrows pointing where wind travels to ({preferences.windUnit === 'mph' ? 'mph' : 'km/h'}) across {WORLD_CITIES.length} stations.
+              Animated wind streamlines interpolated from {WORLD_CITIES.length} live Open-Meteo stations. Hover any dot for speed &amp; bearing.
             </div>
           )}
 
