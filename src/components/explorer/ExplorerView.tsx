@@ -512,12 +512,12 @@ export function ExplorerView() {
             })}
           </div>
 
-          {/* Click-anywhere hint / loading badge */}
-          <div className="glass-panel absolute left-3.5 top-3.5 z-[400] flex items-center gap-2 rounded-xl px-3 py-1.5 text-[11px] text-[#AAB5BA]">
+          {/* Click-anywhere hint / loading badge — shifted clear of Leaflet zoom controls */}
+          <div className="glass-panel absolute left-14 top-3.5 z-[400] flex items-center gap-2 rounded-xl px-3 py-1.5 text-[11px] text-white/90">
             {pickingCoord ? (
               <>
                 <Loader2 size={12} className="animate-spin text-[#82C9E8]" />
-                <span className="text-[#F4F6F7]">Resolving clicked location…</span>
+                <span className="text-white">Resolving clicked location…</span>
               </>
             ) : (
               <span>Click anywhere on Earth to inspect live weather</span>
@@ -526,13 +526,13 @@ export function ExplorerView() {
 
           {/* Live Layer Hint */}
           {layerMode === 'clouds' && (!radarData || radarData.satellite.length === 0) && (
-            <div className="glass-panel absolute left-3.5 top-14 z-[400] max-w-xs rounded-xl px-3 py-2 text-[11px] leading-relaxed text-[#D6E2EB]">
+            <div className="glass-panel absolute bottom-4 left-3.5 z-[400] max-w-xs rounded-xl px-3 py-2 text-[11px] leading-relaxed text-white/90">
               Showing live cloud cover (%) across {WORLD_CITIES.length} stations from Open-Meteo (RainViewer satellite IR tiles are offline on the free tier).
             </div>
           )}
 
           {layerMode === 'wind' && (
-            <div className="glass-panel absolute left-3.5 top-14 z-[400] max-w-xs rounded-xl px-3 py-2 text-[11px] leading-relaxed text-[#D6E2EB]">
+            <div className="glass-panel absolute bottom-4 left-3.5 z-[400] max-w-xs rounded-xl px-3 py-2 text-[11px] leading-relaxed text-white/90">
               Live 10 m wind arrows pointing where wind travels to ({preferences.windUnit === 'mph' ? 'mph' : 'km/h'}) across {WORLD_CITIES.length} stations.
             </div>
           )}
@@ -775,7 +775,7 @@ export function ExplorerView() {
             </div>
 
             {/* Sort toggle */}
-            <div className="flex rounded-xl border border-white/10 bg-white/[0.04] p-1 text-[11px]">
+            <div className="glass-pill flex rounded-xl p-1 text-[11px]">
               {([
                 { id: 'name', label: 'A–Z' },
                 { id: 'warmest', label: 'Warmest' },
@@ -787,8 +787,8 @@ export function ExplorerView() {
                   onClick={() => setSortMode(opt.id)}
                   className={`rounded-lg px-2.5 py-1 transition ${
                     sortMode === opt.id
-                      ? 'bg-white/[0.14] text-[#F4F6F7]'
-                      : 'text-[#AAB5BA] hover:text-[#F4F6F7]'
+                      ? 'bg-white/[0.18] font-medium text-white'
+                      : 'text-white/75 hover:text-white'
                   }`}
                 >
                   {opt.label}
@@ -809,8 +809,8 @@ export function ExplorerView() {
                 onClick={() => setRegionFilter(region)}
                 className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs transition ${
                   active
-                    ? 'border-[#82C9E8]/50 bg-[#82C9E8]/15 text-[#F4F6F7]'
-                    : 'border-white/10 bg-white/[0.04] text-[#AAB5BA] hover:bg-white/[0.08] hover:text-[#F4F6F7]'
+                    ? 'border-[#82C9E8]/60 bg-[#0C1D2E]/75 font-medium text-white'
+                    : 'border-white/18 bg-[#0C1D2E]/48 text-white/85 hover:bg-[#0C1D2E]/68 hover:text-white'
                 }`}
               >
                 {region}

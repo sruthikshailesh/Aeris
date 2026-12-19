@@ -82,28 +82,37 @@ body,
   border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
-/* Subtle daytime sky refinement — airier, luminous frosted glass */
+/* Subtle daytime sky refinement — crisp readable frosted glass over luminous blue/white clouds */
 [data-sky='bright'] .glass-panel {
   background: linear-gradient(
     155deg,
-    rgba(16, 40, 66, 0.46) 0%,
-    rgba(11, 29, 49, 0.4) 100%
+    rgba(13, 30, 50, 0.66) 0%,
+    rgba(9, 22, 38, 0.6) 100%
   );
-  border-color: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.22);
 }
 
 [data-sky='bright'] .glass-card {
   background: linear-gradient(
     160deg,
-    rgba(16, 40, 66, 0.42) 0%,
-    rgba(11, 29, 49, 0.36) 100%
+    rgba(13, 30, 50, 0.62) 0%,
+    rgba(9, 22, 38, 0.56) 100%
   );
-  border-color: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+[data-sky='bright'] .glass-card-hover:hover {
+  background: linear-gradient(
+    160deg,
+    rgba(16, 36, 58, 0.72) 0%,
+    rgba(11, 26, 44, 0.66) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.28);
 }
 
 [data-sky='bright'] .glass-pill {
-  background: rgba(14, 36, 60, 0.36);
-  border-color: rgba(255, 255, 255, 0.24);
+  background: rgba(12, 28, 46, 0.58);
+  border-color: rgba(255, 255, 255, 0.22);
 }
 
 /* Custom subtle scrollbars */
