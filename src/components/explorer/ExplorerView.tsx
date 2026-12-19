@@ -4,7 +4,6 @@ import {
   Cloud,
   Flame,
   Globe2,
-  Info,
   Layers,
   Loader2,
   MapPin,
@@ -40,6 +39,21 @@ function getTempDotColor(tempC?: number): string {
   if (tempC >= 22) return '#F2B879';
   if (tempC <= 4) return '#78DCEB';
   return '#82C9E8';
+}
+
+function getWindArrowColor(kmh?: number): string {
+  if (kmh === undefined) return '#82C9E8';
+  if (kmh >= 30) return '#F09D58';
+  if (kmh >= 15) return '#F2B879';
+  return '#78DCEB';
+}
+
+function getCloudCircleStyle(pct?: number): { fill: string; stroke: string; size: number } {
+  const v = pct ?? 0;
+  if (v >= 75) return { fill: 'rgba(232,240,246,0.46)', stroke: 'rgba(244,248,252,0.75)', size: 34 };
+  if (v >= 45) return { fill: 'rgba(182,212,232,0.34)', stroke: 'rgba(200,224,240,0.6)', size: 26 };
+  if (v >= 15) return { fill: 'rgba(130,201,232,0.22)', stroke: 'rgba(130,201,232,0.45)', size: 20 };
+  return { fill: 'rgba(242,184,121,0.14)', stroke: 'rgba(242,184,121,0.42)', size: 16 };
 }
 
 export function ExplorerView() {
@@ -212,6 +226,7 @@ export function ExplorerView() {
     }
 
     if (!radarData || !activeFrame || layerMode === 'wind') return;
+    if (layerMode === 'clouds' && radarData.satellite.length === 0) return;
 
     const tileUrl =
       layerMode === 'radar'
@@ -219,7 +234,7 @@ export function ExplorerView() {
         : `${radarData.host}${activeFrame.path}/256/{z}/{x}/{y}/0/0_0.png`;
 
     const tileLayer = L.tileLayer(tileUrl, {
-      opacity: layerMode === 'radar' ? 0.56 : 0.44,
+      opacity: layerMode === 'radar' ? 0.62 : 0.44,
       zIndex: 20,
       maxNativeZoom: 7,
       maxZoom: 16,
@@ -250,27 +265,61 @@ export function ExplorerView() {
 
     mapCities.forEach((city) => {
       const isSelected = city.id === selectedCity.id;
-      const summary = citySummaries[city.id];
-      const tempText = summary
-        ? formatTemp(summary.temperature, preferences.tempUnit)
-        : '';
+      const summary =
+        isSelected && forecast && forecast.location.id === city.id
+          ? {
+              temperature: forecast.current.temperature,
+              weatherCode: forecast.current.weatherCode,
+              isDay: forecast.current.isDay,
+              cloudCover: forecast.current.cloudCover,
+              windSpeed: forecast.current.windSpeed,
+              windDirection: forecast.current.windDirection,
+            }
+          : citySummaries[city.id];
+
+      const tempText = summary ? formatTemp(summary.temperature, preferences.tempUnit) : '';
       const dotColor = isSelected ? '#F2B879' : getTempDotColor(summary?.temperature);
       const condLabel = summary
         ? getWeatherMeta(summary.weatherCode, summary.isDay).shortLabel
         : '';
 
-      const compact = !showLabels && !isSelected;
+      let markerHtml = '';
+      let tooltipText = `${city.name}, ${city.country}${tempText ? ` · ${tempText}` : ''}${condLabel ? ` · ${condLabel}` : ''}`;
 
-      const icon = L.divIcon({
-        className: 'aeris-map-marker',
-        html: compact
+      if (layerMode === 'wind' && summary?.windSpeed !== undefined && summary?.windDirection !== undefined) {
+        const arrowColor = isSelected ? '#FFFFFF' : getWindArrowColor(summary.windSpeed);
+        // Meteorological wind_direction_10m is where wind blows FROM; add 180° to point where it travels TO.
+        const travelDeg = (summary.windDirection + 180) % 360;
+        const speedLabel = formatWind(summary.windSpeed, preferences.windUnit);
+        const speedNum = Math.round(
+          preferences.windUnit === 'mph' ? summary.windSpeed * 0.621371 : summary.windSpeed
+        );
+        markerHtml = `<div style="display:flex;align-items:center;gap:4px;transform:translate(-50%,-50%);white-space:nowrap;padding:3px 7px;border-radius:999px;background:${
+          isSelected ? 'rgba(20,42,64,0.94)' : 'rgba(11,20,25,0.82)'
+        };border:1px solid ${
+          isSelected ? '#F2B879' : 'rgba(255,255,255,0.16)'
+        };box-shadow:0 4px 12px rgba(0,0,0,0.45);backdrop-filter:blur(8px);font-family:Manrope,Inter,sans-serif;cursor:pointer;">
+          <svg width="13" height="13" viewBox="0 0 16 16" style="transform:rotate(${travelDeg}deg);flex-shrink:0;" aria-hidden="true">
+            <path d="M8 1.5 L12.2 12.5 L8 9.8 L3.8 12.5 Z" fill="${arrowColor}" />
+          </svg>
+          <span style="font-size:10px;color:#F4F6F7;font-weight:500;">${showLabels || isSelected ? `${city.name} · ${speedNum}` : speedNum}</span>
+        </div>`;
+        tooltipText = `${city.name}: ${speedLabel} from ${degreesToCompass(summary.windDirection)} (${Math.round(summary.windDirection)}°)`;
+      } else if (layerMode === 'clouds' && summary?.cloudCover !== undefined) {
+        const cStyle = getCloudCircleStyle(summary.cloudCover);
+        const pct = Math.round(summary.cloudCover);
+        markerHtml = `<div style="position:relative;display:flex;align-items:center;justify-content:center;width:${cStyle.size}px;height:${cStyle.size}px;transform:translate(-50%,-50%);border-radius:999px;background:${cStyle.fill};border:1.25px solid ${
+          isSelected ? '#F2B879' : cStyle.stroke
+        };box-shadow:0 4px 14px rgba(0,0,0,0.28);backdrop-filter:blur(4px);font-family:Manrope,Inter,sans-serif;cursor:pointer;">
+          <span style="font-size:${cStyle.size >= 26 ? '9.5px' : '8.5px'};color:#FFFFFF;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,0.65);">${pct}%</span>
+        </div>`;
+        tooltipText = `${city.name}: ${pct}% cloud cover · ${condLabel}`;
+      } else {
+        const compact = !showLabels && !isSelected;
+        markerHtml = compact
           ? `<div style="display:flex;align-items:center;gap:4px;transform:translate(-50%,-50%);white-space:nowrap;padding:2px 6px;border-radius:999px;background:rgba(11,20,25,0.78);border:1px solid rgba(255,255,255,0.16);box-shadow:0 4px 12px rgba(0,0,0,0.45);backdrop-filter:blur(8px);font-family:Manrope,Inter,sans-serif;cursor:pointer;">
               <span style="width:5.5px;height:5.5px;border-radius:999px;background:${dotColor};display:inline-block;flex-shrink:0;"></span>
-              ${
-                tempText
-                  ? `<span style="font-size:10px;color:#F4F6F7;font-weight:500;">${tempText}</span>`
-                  : ''
-              }
+              ${tempText ? `<span style="font-size:10px;color:#F4F6F7;font-weight:500;">${tempText}</span>` : ''}
             </div>`
           : `<div style="display:flex;align-items:center;gap:6px;transform:translate(-50%,-50%);white-space:nowrap;padding:4px 9px;border-radius:999px;background:${
               isSelected ? 'rgba(14,24,30,0.95)' : 'rgba(14,24,30,0.78)'
@@ -279,12 +328,13 @@ export function ExplorerView() {
             };box-shadow:0 8px 20px rgba(0,0,0,0.45);backdrop-filter:blur(10px);font-family:Manrope,Inter,sans-serif;cursor:pointer;">
               <span style="width:7px;height:7px;border-radius:999px;background:${dotColor};display:inline-block;flex-shrink:0;"></span>
               <span style="font-size:11px;color:#F4F6F7;font-weight:${isSelected ? 600 : 400};">${city.name}</span>
-              ${
-                tempText
-                  ? `<span style="font-size:11px;color:#AAB5BA;">${tempText}</span>`
-                  : ''
-              }
-            </div>`,
+              ${tempText ? `<span style="font-size:11px;color:#AAB5BA;">${tempText}</span>` : ''}
+            </div>`;
+      }
+
+      const icon = L.divIcon({
+        className: 'aeris-map-marker',
+        html: markerHtml,
         iconSize: [0, 0],
       });
 
@@ -293,10 +343,7 @@ export function ExplorerView() {
         zIndexOffset: isSelected ? 1000 : 0,
       });
 
-      marker.bindTooltip(
-        `${city.name}, ${city.country}${tempText ? ` · ${tempText}` : ''}${condLabel ? ` · ${condLabel}` : ''}`,
-        { direction: 'top', offset: [0, -10], opacity: 0.95 }
-      );
+      marker.bindTooltip(tooltipText, { direction: 'top', offset: [0, -10], opacity: 0.96 });
 
       marker.on('click', (ev) => {
         L.DomEvent.stopPropagation(ev);
@@ -304,7 +351,7 @@ export function ExplorerView() {
       });
       marker.addTo(group);
     });
-  }, [mapCities, mapZoom, selectedCity.id, citySummaries, preferences.tempUnit, selectCity]);
+  }, [mapCities, mapZoom, selectedCity.id, citySummaries, forecast, layerMode, preferences.tempUnit, preferences.windUnit, selectCity]);
 
   const handleWorldView = () => {
     mapRef.current?.flyTo([22, 12], 2, { duration: 0.85 });
@@ -477,21 +524,21 @@ export function ExplorerView() {
             )}
           </div>
 
-          {/* Honest Wind Layer Unavailable Banner */}
+          {/* Live Layer Hint */}
+          {layerMode === 'clouds' && (!radarData || radarData.satellite.length === 0) && (
+            <div className="glass-panel absolute left-3.5 top-14 z-[400] max-w-xs rounded-xl px-3 py-2 text-[11px] leading-relaxed text-[#D6E2EB]">
+              Showing live cloud cover (%) across {WORLD_CITIES.length} stations from Open-Meteo (RainViewer satellite IR tiles are offline on the free tier).
+            </div>
+          )}
+
           {layerMode === 'wind' && (
-            <div className="glass-panel absolute left-3.5 top-14 z-[400] max-w-xs rounded-2xl p-3.5 text-xs">
-              <div className="flex items-center gap-2 font-medium text-[#F2B879]">
-                <Info size={14} />
-                Wind Vector Layer Unavailable
-              </div>
-              <p className="mt-1.5 leading-relaxed text-[#AAB5BA]">
-                Free open tile providers do not supply animated global wind particle tiles. Live station wind telemetry for {selectedCity.name} is displayed in the side panel instead.
-              </p>
+            <div className="glass-panel absolute left-3.5 top-14 z-[400] max-w-xs rounded-xl px-3 py-2 text-[11px] leading-relaxed text-[#D6E2EB]">
+              Live 10 m wind arrows pointing where wind travels to ({preferences.windUnit === 'mph' ? 'mph' : 'km/h'}) across {WORLD_CITIES.length} stations.
             </div>
           )}
 
           {/* Bottom Radar Timeline Controls */}
-          {layerMode !== 'wind' && frames.length > 0 && (
+          {layerMode === 'radar' && frames.length > 0 && (
             <div className="glass-panel absolute inset-x-3.5 bottom-7 z-[400] flex flex-wrap items-center gap-3 rounded-2xl px-4 py-2.5 sm:bottom-3.5 sm:right-auto sm:max-w-lg">
               <button
                 type="button"
@@ -518,11 +565,7 @@ export function ExplorerView() {
                 <div className="mt-1 flex items-center justify-between text-[10px] text-[#AAB5BA]">
                   <span className="aeris-tabular">{activeTimeLabel ?? '—'}</span>
                   <span className={isNowcastFrame ? 'text-[#F2B879]' : 'text-[#82C9E8]'}>
-                    {layerMode === 'clouds'
-                      ? 'IR Satellite'
-                      : isNowcastFrame
-                        ? 'Forecast'
-                        : 'Observed'}
+                    {isNowcastFrame ? 'Forecast' : 'Observed'}
                   </span>
                 </div>
               </div>
@@ -633,11 +676,15 @@ export function ExplorerView() {
             </GlassCard>
           )}
 
-          {/* Radar Legend */}
+          {/* Layer Legend */}
           <GlassCard className="space-y-3 p-5">
-            <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#AAB5BA]">
+            <div className="flex items-center gap-2 text-xs font-medium text-[#D6DFE3]">
               <Layers size={13} className="text-[#82C9E8]" />
-              {layerMode === 'clouds' ? 'Cloud IR Legend' : 'Precipitation Legend'}
+              {layerMode === 'clouds'
+                ? 'Cloud cover legend'
+                : layerMode === 'wind'
+                  ? 'Wind speed legend'
+                  : 'Precipitation legend'}
             </div>
             {layerMode === 'radar' ? (
               <>
@@ -648,12 +695,15 @@ export function ExplorerView() {
                       'linear-gradient(90deg, #56b4e9 0%, #2d95c6 30%, #f2b879 65%, #e86f5a 85%, #d64c7d 100%)',
                   }}
                 />
-                <div className="flex justify-between text-[10px] text-[#AAB5BA]">
+                <div className="flex justify-between text-[11px] text-[#C8D5DE]">
                   <span>Light</span>
                   <span>Moderate</span>
                   <span>Heavy</span>
                   <span>Severe</span>
                 </div>
+                <p className="pt-1 text-[11px] leading-relaxed text-[#B8C3C8]">
+                  Live observed radar frames from RainViewer public API (max native zoom 7). Basemap &copy; Esri.
+                </p>
               </>
             ) : layerMode === 'clouds' ? (
               <>
@@ -661,23 +711,39 @@ export function ExplorerView() {
                   className="h-2 w-full rounded-full"
                   style={{
                     background:
-                      'linear-gradient(90deg, rgba(130,201,232,0.18) 0%, rgba(170,181,186,0.55) 50%, rgba(244,246,247,0.92) 100%)',
+                      'linear-gradient(90deg, rgba(242,184,121,0.45) 0%, rgba(130,201,232,0.5) 35%, rgba(182,212,232,0.75) 65%, rgba(244,248,252,0.95) 100%)',
                   }}
                 />
-                <div className="flex justify-between text-[10px] text-[#AAB5BA]">
-                  <span>Thin</span>
-                  <span>Mid-level</span>
-                  <span>Dense Top</span>
+                <div className="flex justify-between text-[11px] text-[#C8D5DE]">
+                  <span>Clear</span>
+                  <span>Scattered</span>
+                  <span>Overcast</span>
                 </div>
+                <p className="pt-1 text-[11px] leading-relaxed text-[#B8C3C8]">
+                  Circle size and opacity scale with live Open-Meteo cloud cover (%) at each station.
+                </p>
               </>
             ) : (
-              <p className="text-xs text-[#AAB5BA]">
-                Live gridded wind vector tiles are not bundled in this free open-data stack.
-              </p>
+              <>
+                <div className="flex items-center justify-between gap-2 text-[11px] text-[#D6E2EB]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#78DCEB]" />
+                    Light
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#F2B879]" />
+                    15+ km/h
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#F09D58]" />
+                    30+ km/h
+                  </span>
+                </div>
+                <p className="pt-1 text-[11px] leading-relaxed text-[#B8C3C8]">
+                  Live 10 m wind direction arrows and speeds from Open-Meteo across {WORLD_CITIES.length} stations.
+                </p>
+              </>
             )}
-            <p className="pt-1 text-[10px] leading-relaxed text-[#AAB5BA]">
-              Imagery sourced live from RainViewer public API (tiles max native zoom 7). Basemap &copy; Esri Dark Gray Canvas.
-            </p>
           </GlassCard>
         </div>
       </div>

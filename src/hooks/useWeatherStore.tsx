@@ -132,6 +132,9 @@ export function WeatherStoreProvider({ children }: { children: ReactNode }) {
             temperature: data.current.temperature,
             weatherCode: data.current.weatherCode,
             isDay: data.current.isDay,
+            cloudCover: data.current.cloudCover,
+            windSpeed: data.current.windSpeed,
+            windDirection: data.current.windDirection,
             fetchedAt: data.fetchedAt,
           },
         }));

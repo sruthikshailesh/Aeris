@@ -211,6 +211,9 @@ export async function fetchBatchCitySummaries(
       temperature_2m: number;
       weather_code: number;
       is_day: number;
+      cloud_cover?: number;
+      wind_speed_10m?: number;
+      wind_direction_10m?: number;
     };
   };
 
@@ -225,7 +228,7 @@ export async function fetchBatchCitySummaries(
     chunks.map(async (chunk) => {
       const lats = chunk.map((c) => c.latitude.toFixed(4)).join(',');
       const lons = chunk.map((c) => c.longitude.toFixed(4)).join(',');
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,weather_code,is_day&timezone=auto`;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,weather_code,is_day,cloud_cover,wind_speed_10m,wind_direction_10m&timezone=auto`;
 
       const raw = await fetchJson<SingleResp | SingleResp[]>(url, {
         signal,
@@ -241,6 +244,9 @@ export async function fetchBatchCitySummaries(
             temperature: entry.temperature_2m,
             weatherCode: entry.weather_code,
             isDay: entry.is_day === 1,
+            cloudCover: entry.cloud_cover,
+            windSpeed: entry.wind_speed_10m,
+            windDirection: entry.wind_direction_10m,
             fetchedAt: Date.now(),
           };
         }

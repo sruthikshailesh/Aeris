@@ -186,5 +186,8 @@ export interface CityQuickSummary {
   temperature: number;
   weatherCode: number;
   isDay: boolean;
+  cloudCover?: number;
+  windSpeed?: number;
+  windDirection?: number;
   fetchedAt: number;
 }
