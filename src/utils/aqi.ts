@@ -14,7 +14,7 @@ export function getUsAqiCategory(aqi: number | null): AqiCategory {
       range: '—',
       color: '#AAB5BA',
       bgTint: 'rgba(170,181,186,0.12)',
-      summary: 'Air quality telemetry is currently unavailable for this location.',
+      summary: 'Air quality readings are currently unavailable for this location.',
       recommendations: ['Check back shortly after refreshing live atmospheric data.'],
     };
   }

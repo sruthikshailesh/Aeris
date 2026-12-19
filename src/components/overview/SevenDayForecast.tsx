@@ -372,7 +372,7 @@ export function SevenDayForecast({ forecast, preferences }: SevenDayForecastProp
             className="mt-5 grid grid-cols-1 gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4 sm:grid-cols-2 lg:grid-cols-4"
           >
             <div className="space-y-1">
-              <div className="text-[10px] uppercase tracking-[0.14em] text-[#74848B]">
+              <div className="text-xs text-[#B8C3C8]">
                 {activeIdx === 0 ? 'Today' : formatIsoDateLabel(selectedDay.date, 'full')}
               </div>
               <div className="flex items-center gap-2 text-sm text-[#F4F6F7]">
@@ -390,7 +390,7 @@ export function SevenDayForecast({ forecast, preferences }: SevenDayForecastProp
                 <Droplets size={16} />
               </span>
               <div>
-                <div className="text-[10px] uppercase tracking-[0.14em] text-[#74848B]">
+                <div className="text-xs text-[#B8C3C8]">
                   Precipitation
                 </div>
                 <div className="aeris-tabular text-sm text-[#F4F6F7]">
@@ -404,7 +404,7 @@ export function SevenDayForecast({ forecast, preferences }: SevenDayForecastProp
                 <Wind size={16} />
               </span>
               <div>
-                <div className="text-[10px] uppercase tracking-[0.14em] text-[#74848B]">
+                <div className="text-xs text-[#B8C3C8]">
                   Peak Wind
                 </div>
                 <div className="aeris-tabular text-sm text-[#F4F6F7]">
@@ -435,7 +435,7 @@ export function SevenDayForecast({ forecast, preferences }: SevenDayForecastProp
                 </div>
               </div>
               <div className="ml-auto text-right">
-                <div className="text-[10px] uppercase tracking-[0.14em] text-[#74848B]">
+                <div className="text-xs text-[#B8C3C8]">
                   UV Max
                 </div>
                 <div

@@ -157,9 +157,9 @@ export function AnalyticsView() {
       {/* SECTION A: FORECAST */}
       <div className="space-y-4">
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#82C9E8]/35 bg-[#82C9E8]/12 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#82C9E8]">
-            <TrendingUp size={11} />
-            Forecast Data
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#82C9E8]/35 bg-[#82C9E8]/15 px-3 py-0.5 text-xs font-medium text-[#9FD6EE]">
+            <TrendingUp size={12} />
+            Forecast
           </span>
           <span className="text-[11px] text-[#74848B]">Next 48 hours · Open-Meteo Forecast</span>
         </div>
@@ -225,9 +225,9 @@ export function AnalyticsView() {
       <div className="space-y-4 pt-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F2B879]/35 bg-[#F2B879]/12 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#F2B879]">
-              <History size={11} />
-              Historical Observations
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F2B879]/35 bg-[#F2B879]/15 px-3 py-0.5 text-xs font-medium text-[#F5C584]">
+              <History size={12} />
+              Historical archive
             </span>
             <span className="text-[11px] text-[#74848B]">Open-Meteo Archive API</span>
           </div>
@@ -303,28 +303,28 @@ export function AnalyticsView() {
         {archiveStats && (
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <GlassCard className="p-4">
-              <div className="text-[10px] uppercase tracking-[0.14em] text-[#74848B]">Period Average</div>
+              <div className="text-xs text-[#B8C3C8]">Period average</div>
               <div className="aeris-tabular mt-1 text-2xl font-extralight text-[#F4F6F7]">
                 {archiveStats.avgMean}{tempSuffix}
               </div>
               <div className="text-[10px] text-[#AAB5BA]">{archiveStats.daysCount} observed days</div>
             </GlassCard>
             <GlassCard className="p-4">
-              <div className="text-[10px] uppercase tracking-[0.14em] text-[#74848B]">Recorded Peak</div>
+              <div className="text-xs text-[#B8C3C8]">Recorded peak</div>
               <div className="aeris-tabular mt-1 text-2xl font-extralight text-[#F2B879]">
                 {archiveStats.highest}{tempSuffix}
               </div>
               <div className="text-[10px] text-[#AAB5BA]">Daily maximum</div>
             </GlassCard>
             <GlassCard className="p-4">
-              <div className="text-[10px] uppercase tracking-[0.14em] text-[#74848B]">Recorded Low</div>
+              <div className="text-xs text-[#B8C3C8]">Recorded low</div>
               <div className="aeris-tabular mt-1 text-2xl font-extralight text-[#82C9E8]">
                 {archiveStats.lowest}{tempSuffix}
               </div>
               <div className="text-[10px] text-[#AAB5BA]">Daily minimum</div>
             </GlassCard>
             <GlassCard className="p-4">
-              <div className="text-[10px] uppercase tracking-[0.14em] text-[#74848B]">Total Rainfall</div>
+              <div className="text-xs text-[#B8C3C8]">Total rainfall</div>
               <div className="aeris-tabular mt-1 text-2xl font-extralight text-[#78DCEB]">
                 {archiveStats.totalPrecip} mm
               </div>

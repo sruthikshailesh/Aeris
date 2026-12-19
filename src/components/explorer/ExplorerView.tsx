@@ -583,9 +583,9 @@ export function ExplorerView() {
           <GlassCard className="space-y-4 p-5">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-[#AAB5BA]">
-                  <MapPin size={11} className="text-[#F2B879]" />
-                  Active Marker
+                <div className="flex items-center gap-1.5 text-xs text-[#C8D5DE]">
+                  <MapPin size={12} className="text-[#F2B879]" />
+                  Selected city
                 </div>
                 <h3 className="mt-1 truncate text-lg font-normal text-[#F4F6F7]">
                   {selectedCity.name}
@@ -633,9 +633,9 @@ export function ExplorerView() {
           {/* Global Extremes Snapshot */}
           {globalStats && (
             <GlassCard className="space-y-3 p-5">
-              <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-[0.14em] text-[#AAB5BA]">
-                <span>Global Extremes</span>
-                <span className="text-[#82C9E8]">{globalStats.count} live</span>
+              <div className="flex items-center justify-between text-xs font-medium text-[#D6E2EB]">
+                <span>Global extremes</span>
+                <span className="font-normal text-[#9FD6EE]">{globalStats.count} cities</span>
               </div>
 
               <button
@@ -646,7 +646,7 @@ export function ExplorerView() {
                 <div className="flex min-w-0 items-center gap-2.5">
                   <Flame size={15} className="shrink-0 text-[#F2B879]" />
                   <div className="min-w-0">
-                    <div className="text-[10px] uppercase tracking-wider text-[#AAB5BA]">Warmest</div>
+                    <div className="text-[11px] text-[#B8C3C8]">Warmest</div>
                     <div className="truncate text-xs text-[#F4F6F7]">{globalStats.warmest.city.name}</div>
                   </div>
                 </div>
@@ -663,7 +663,7 @@ export function ExplorerView() {
                 <div className="flex min-w-0 items-center gap-2.5">
                   <Snowflake size={15} className="shrink-0 text-[#78DCEB]" />
                   <div className="min-w-0">
-                    <div className="text-[10px] uppercase tracking-wider text-[#AAB5BA]">Coldest</div>
+                    <div className="text-[11px] text-[#B8C3C8]">Coldest</div>
                     <div className="truncate text-xs text-[#F4F6F7]">{globalStats.coldest.city.name}</div>
                   </div>
                 </div>

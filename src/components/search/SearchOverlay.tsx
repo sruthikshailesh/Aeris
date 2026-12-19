@@ -180,8 +180,8 @@ export function SearchOverlay() {
               {/* Live Search Results */}
               {query.trim().length >= 2 && (
                 <div className="space-y-1.5">
-                  <div className="px-1 text-[10px] font-medium uppercase tracking-[0.16em] text-[#74848B]">
-                    Search Results
+                  <div className="px-1 text-xs font-medium text-[#B8C3C8]">
+                    Results
                   </div>
                   {!loading && results.length === 0 && !error && (
                     <div className="rounded-2xl border border-white/8 bg-white/[0.03] px-4 py-6 text-center text-xs text-[#74848B]">
@@ -232,9 +232,9 @@ export function SearchOverlay() {
               {/* Recent Cities */}
               {query.trim().length < 2 && recentCities.length > 0 && (
                 <div className="space-y-1.5">
-                  <div className="flex items-center gap-1.5 px-1 text-[10px] font-medium uppercase tracking-[0.16em] text-[#74848B]">
-                    <Clock size={10} />
-                    Recently Viewed
+                  <div className="flex items-center gap-1.5 px-1 text-xs font-medium text-[#B8C3C8]">
+                    <Clock size={12} />
+                    Recently viewed
                   </div>
                   {recentCities.map((city) => {
                     const summary = citySummaries[city.id];
@@ -268,9 +268,9 @@ export function SearchOverlay() {
               {/* Saved Places quick list */}
               {query.trim().length < 2 && savedCities.length > 0 && (
                 <div className="space-y-1.5">
-                  <div className="flex items-center gap-1.5 px-1 text-[10px] font-medium uppercase tracking-[0.16em] text-[#74848B]">
-                    <Bookmark size={10} />
-                    Saved Places
+                  <div className="flex items-center gap-1.5 px-1 text-xs font-medium text-[#B8C3C8]">
+                    <Bookmark size={12} />
+                    Saved places
                   </div>
                   <div className="flex flex-wrap gap-2 pt-1">
                     {savedCities.map((city) => (

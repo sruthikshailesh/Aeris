@@ -26,13 +26,7 @@ export function Header() {
 
   const timezone = forecast?.timezone || selectedCity.timezone || 'UTC';
   const { weekday, dateText, timeText } = useLocalClock(timezone, preferences.timeFormat);
-
   const isSaved = savedCities.some((c) => c.id === selectedCity.id);
-
-  const toggleTempUnit = () => {
-    const next = preferences.tempUnit === 'C' ? 'F' : 'C';
-    updatePreferences({ tempUnit: next });
-  };
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-4 pb-6 pt-1">
@@ -54,84 +48,82 @@ export function Header() {
           <button
             type="button"
             onClick={() => (isSaved ? removeSavedCity(selectedCity.id) : saveCity(selectedCity))}
-            className="glass-pill flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white/80 transition hover:text-[#F5C584]"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white/75 transition hover:bg-white/10 hover:text-[#F5C584]"
             aria-label={isSaved ? `Remove ${selectedCity.name} from saved` : `Save ${selectedCity.name}`}
-            title={isSaved ? 'Saved place (click to remove)' : 'Pin to saved places'}
+            title={isSaved ? 'Saved place (click to remove)' : 'Save place'}
           >
             {isSaved ? (
-              <BookmarkCheck size={14} className="text-[#F5C584]" />
+              <BookmarkCheck size={15} className="text-[#F5C584]" />
             ) : (
-              <Bookmark size={14} />
+              <Bookmark size={15} />
             )}
           </button>
         </div>
-        <p className="aeris-tabular mt-0.5 text-xs tracking-wide text-white/85">
-          {weekday}, {dateText} <span className="mx-1.5 text-white/50">•</span> {timeText}{' '}
-          <span className="text-white/70">({timezone.replace(/_/g, ' ')})</span>
+        <p className="aeris-tabular mt-0.5 text-xs text-white/85">
+          {weekday}, {dateText} <span className="mx-1.5 text-white/45">·</span> {timeText}
         </p>
       </div>
 
-      {/* Controls */}
-      <div className="flex items-center gap-2">
+      {/* Unified sleek glass toolbar (no disjointed boxes or fake shortcut badges) */}
+      <div className="glass-pill inline-flex h-10 items-center rounded-full px-1.5">
         <button
           type="button"
           onClick={() => setIsSearchOpen(true)}
-          className="glass-pill inline-flex h-10 items-center gap-2.5 rounded-xl px-3.5 text-xs text-[#AAB5BA] transition hover:border-white/20 hover:bg-white/[0.11] hover:text-[#F4F6F7]"
+          className="inline-flex h-8 items-center gap-2 rounded-full pl-2.5 pr-3.5 text-xs font-medium text-white/90 transition hover:bg-white/10 hover:text-white"
           aria-label="Search cities"
         >
-          <Search size={14} className="text-[#82C9E8]" />
-          <span className="hidden sm:inline">Search city…</span>
-          <kbd className="hidden rounded border border-white/10 bg-white/[0.05] px-1.5 py-0.5 text-[10px] text-[#74848B] md:inline">
-            ⌘K
-          </kbd>
+          <Search size={14} className="text-[#9FD6EE]" />
+          <span className="hidden sm:inline">Search</span>
         </button>
 
-        <button
-          type="button"
-          onClick={toggleTempUnit}
-          className="glass-pill inline-flex h-10 items-center rounded-xl p-1 text-xs font-medium"
-          aria-label={`Switch temperature unit (currently °${preferences.tempUnit})`}
-          title="Toggle Celsius / Fahrenheit"
+        <span className="mx-0.5 h-4 w-px bg-white/15" aria-hidden="true" />
+
+        <div
+          className="inline-flex items-center px-0.5 text-xs"
+          role="group"
+          aria-label="Temperature unit"
         >
-          <span
-            className={`rounded-lg px-2.5 py-1 transition ${
-              preferences.tempUnit === 'C'
-                ? 'bg-white/15 text-[#F4F6F7]'
-                : 'text-[#74848B] hover:text-[#AAB5BA]'
-            }`}
-          >
-            °C
-          </span>
-          <span
-            className={`rounded-lg px-2.5 py-1 transition ${
-              preferences.tempUnit === 'F'
-                ? 'bg-white/15 text-[#F4F6F7]'
-                : 'text-[#74848B] hover:text-[#AAB5BA]'
-            }`}
-          >
-            °F
-          </span>
-        </button>
+          {(['C', 'F'] as const).map((unit) => {
+            const active = preferences.tempUnit === unit;
+            return (
+              <button
+                key={unit}
+                type="button"
+                onClick={() => updatePreferences({ tempUnit: unit })}
+                aria-pressed={active}
+                className={`h-7 rounded-full px-2.5 font-medium transition ${
+                  active
+                    ? 'bg-white/18 text-white'
+                    : 'text-white/65 hover:text-white'
+                }`}
+              >
+                °{unit}
+              </button>
+            );
+          })}
+        </div>
+
+        <span className="mx-0.5 h-4 w-px bg-white/15" aria-hidden="true" />
 
         <button
           type="button"
           onClick={refreshAll}
           disabled={forecastLoading}
-          className="glass-pill flex h-10 w-10 items-center justify-center rounded-xl text-[#AAB5BA] transition hover:border-white/20 hover:bg-white/[0.11] hover:text-[#F4F6F7] disabled:opacity-50"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-50"
           aria-label="Refresh weather data"
-          title="Refresh live data"
+          title="Refresh"
         >
-          <RefreshCw size={15} className={forecastLoading ? 'animate-spin text-[#82C9E8]' : ''} />
+          <RefreshCw size={14} className={forecastLoading ? 'animate-spin text-[#9FD6EE]' : ''} />
         </button>
 
         <button
           type="button"
           onClick={() => setIsSettingsOpen(true)}
-          className="glass-pill flex h-10 w-10 items-center justify-center rounded-xl text-[#AAB5BA] transition hover:border-white/20 hover:bg-white/[0.11] hover:text-[#F4F6F7]"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white"
           aria-label="Open settings"
           title="Settings"
         >
-          <Settings size={15} />
+          <Settings size={14} />
         </button>
       </div>
     </header>

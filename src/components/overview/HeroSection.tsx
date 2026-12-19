@@ -60,7 +60,7 @@ export function HeroSection({ forecast, preferences }: HeroSectionProps) {
               size={40}
               strokeWidth={1.45}
             />
-            <span className="text-[11px] uppercase tracking-[0.14em] text-[#E6EEF2]">
+            <span className="text-xs text-[#E6EEF2]">
               °{preferences.tempUnit}
             </span>
           </div>

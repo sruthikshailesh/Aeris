@@ -47,7 +47,7 @@ export function WeatherMetrics({ forecast, preferences }: WeatherMetricsProps) {
         {/* Humidity */}
         <GlassCard className="flex flex-col justify-between gap-4 p-5">
           <div className="flex items-center justify-between text-[#AAB5BA]">
-            <span className="text-[11px] uppercase tracking-[0.14em]">Humidity</span>
+            <span className="text-xs text-[#C8D5DE]">Humidity</span>
             <Droplets size={16} className="text-[#82C9E8]" strokeWidth={1.65} />
           </div>
           <div>
@@ -74,7 +74,7 @@ export function WeatherMetrics({ forecast, preferences }: WeatherMetricsProps) {
         {/* Wind Speed */}
         <GlassCard className="flex flex-col justify-between gap-4 p-5">
           <div className="flex items-center justify-between text-[#AAB5BA]">
-            <span className="text-[11px] uppercase tracking-[0.14em]">Wind Speed</span>
+            <span className="text-xs text-[#C8D5DE]">Wind speed</span>
             <Wind size={16} className="text-[#78DCEB]" strokeWidth={1.65} />
           </div>
           <div>
@@ -96,7 +96,7 @@ export function WeatherMetrics({ forecast, preferences }: WeatherMetricsProps) {
         {/* Wind Direction Compass */}
         <GlassCard className="flex flex-col justify-between gap-3 p-5">
           <div className="flex items-center justify-between text-[#AAB5BA]">
-            <span className="text-[11px] uppercase tracking-[0.14em]">Wind Direction</span>
+            <span className="text-xs text-[#C8D5DE]">Wind direction</span>
             <Compass size={16} className="text-[#82C9E8]" strokeWidth={1.65} />
           </div>
           <div className="flex items-center justify-between gap-3">
@@ -124,7 +124,7 @@ export function WeatherMetrics({ forecast, preferences }: WeatherMetricsProps) {
         {/* UV Index */}
         <GlassCard className="flex flex-col justify-between gap-4 p-5">
           <div className="flex items-center justify-between text-[#AAB5BA]">
-            <span className="text-[11px] uppercase tracking-[0.14em]">UV Index</span>
+            <span className="text-xs text-[#C8D5DE]">UV index</span>
             <Sun size={16} style={{ color: uv.color }} strokeWidth={1.65} />
           </div>
           <div>
@@ -151,7 +151,7 @@ export function WeatherMetrics({ forecast, preferences }: WeatherMetricsProps) {
         {/* Visibility */}
         <GlassCard className="flex flex-col justify-between gap-4 p-5">
           <div className="flex items-center justify-between text-[#AAB5BA]">
-            <span className="text-[11px] uppercase tracking-[0.14em]">Visibility</span>
+            <span className="text-xs text-[#C8D5DE]">Visibility</span>
             <Eye size={16} className="text-[#82C9E8]" strokeWidth={1.65} />
           </div>
           <div>
@@ -171,7 +171,7 @@ export function WeatherMetrics({ forecast, preferences }: WeatherMetricsProps) {
         {/* Pressure */}
         <GlassCard className="flex flex-col justify-between gap-4 p-5">
           <div className="flex items-center justify-between text-[#AAB5BA]">
-            <span className="text-[11px] uppercase tracking-[0.14em]">Pressure</span>
+            <span className="text-xs text-[#C8D5DE]">Pressure</span>
             <Gauge size={16} className="text-[#78DCEB]" strokeWidth={1.65} />
           </div>
           <div>
@@ -196,8 +196,8 @@ export function WeatherMetrics({ forecast, preferences }: WeatherMetricsProps) {
         {today && (
           <GlassCard className="flex flex-col justify-between gap-3 p-5 sm:col-span-2">
             <div className="flex items-center justify-between text-[#AAB5BA]">
-              <span className="text-[11px] uppercase tracking-[0.14em]">
-                Sunrise & Sunset
+              <span className="text-xs text-[#C8D5DE]">
+                Sunrise &amp; sunset
               </span>
               <div className="flex items-center gap-3 text-[11px]">
                 <span className="inline-flex items-center gap-1 text-[#F2B879]">

@@ -94,17 +94,17 @@ export function InsightsView() {
           </p>
         </div>
 
-        <span className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] text-[#AAB5BA]">
-          <Info size={12} className="text-[#82C9E8]" />
-          Deterministic rule-based engine
+        <span className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs text-[#D6E2EB]">
+          <Info size={12} className="text-[#9FD6EE]" />
+          Forecast rules
         </span>
       </div>
 
-      {/* Transparency notice */}
-      <GlassCard className="flex items-start gap-3 p-4 text-xs text-[#AAB5BA]">
-        <Info size={15} className="mt-0.5 shrink-0 text-[#82C9E8]" />
+      {/* Straightforward note */}
+      <GlassCard className="flex items-start gap-3 p-4 text-xs text-[#C8D5DE]">
+        <Info size={15} className="mt-0.5 shrink-0 text-[#9FD6EE]" />
         <p className="leading-relaxed">
-          Every recommendation below is calculated locally in your browser using transparent meteorological thresholds applied to current telemetry, hourly precipitation probabilities, wind speeds, UV levels, and air quality. No black-box or fabricated AI claims are used.
+          Tips below are calculated directly in your browser from live Open-Meteo temperature, wind, UV, rain probability, and air quality readings.
         </p>
       </GlassCard>
 
@@ -127,7 +127,7 @@ export function InsightsView() {
                     >
                       <Icon size={17} strokeWidth={1.7} />
                     </span>
-                    <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#AAB5BA]">
+                    <span className="text-xs font-medium text-[#D6E2EB]">
                       {insight.title}
                     </span>
                   </div>
@@ -161,8 +161,8 @@ export function InsightsView() {
                 )}
               </div>
 
-              <div className="border-t border-white/[0.08] pt-3 text-[10px] leading-relaxed text-[#74848B]">
-                <span className="font-medium text-[#AAB5BA]">Rule basis:</span>{' '}
+              <div className="border-t border-white/[0.08] pt-3 text-[11px] leading-relaxed text-[#B8C3C8]">
+                <span className="font-medium text-white">Based on:</span>{' '}
                 {insight.ruleBasis}
               </div>
             </GlassCard>

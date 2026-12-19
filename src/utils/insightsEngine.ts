@@ -82,7 +82,7 @@ export function generateWeatherInsights(
       : `${formatTemp(current.temperature, tempUnit)} current reading`,
     detail: `Currently ${formatTemp(current.temperature, tempUnit)} with ${current.humidity}% humidity and winds at ${formatWind(current.windSpeed, windUnit)}.${feelsNote} Peak rain probability over the next 12 hours is ${maxPrecipProb12}%.`,
     tone: current.temperature >= 24 ? 'amber' : 'sky',
-    ruleBasis: 'Derived from current telemetry, daily min/max, and 12-hour precipitation probability.',
+    ruleBasis: 'Current readings, daily min/max, and 12-hour rain probability.',
   };
 
   // 3. Best outdoor window

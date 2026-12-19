@@ -109,7 +109,7 @@ export function AirQualityView() {
           <GlassCard className="flex flex-col justify-between gap-5 p-6 xl:col-span-5">
             <div className="flex items-start justify-between">
               <div>
-                <div className="text-[11px] uppercase tracking-[0.16em] text-[#AAB5BA]">
+                <div className="text-xs font-medium text-[#C8D5DE]">
                   US Air Quality Index
                 </div>
                 <div className="mt-2 flex items-baseline gap-3">
@@ -128,7 +128,7 @@ export function AirQualityView() {
               </div>
               {airQuality?.europeanAqi !== null && airQuality?.europeanAqi !== undefined && (
                 <div className="text-right">
-                  <div className="text-[10px] uppercase tracking-[0.12em] text-[#74848B]">
+                  <div className="text-[11px] text-[#B8C3C8]">
                     EU AQI
                   </div>
                   <div className="aeris-tabular text-lg font-light text-[#AAB5BA]">
@@ -204,7 +204,7 @@ export function AirQualityView() {
       {/* Detailed Particulate & Atmospheric Grid */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <GlassCard className="p-4">
-          <div className="text-[10px] uppercase tracking-[0.14em] text-[#74848B]">PM2.5</div>
+          <div className="text-xs text-[#B8C3C8]">PM2.5</div>
           <div className="aeris-tabular mt-1.5 text-2xl font-extralight text-[#F4F6F7]">
             {airQuality?.pm25 !== null && airQuality?.pm25 !== undefined
               ? airQuality.pm25.toFixed(1)
@@ -214,7 +214,7 @@ export function AirQualityView() {
         </GlassCard>
 
         <GlassCard className="p-4">
-          <div className="text-[10px] uppercase tracking-[0.14em] text-[#74848B]">PM10</div>
+          <div className="text-xs text-[#B8C3C8]">PM10</div>
           <div className="aeris-tabular mt-1.5 text-2xl font-extralight text-[#F4F6F7]">
             {airQuality?.pm10 !== null && airQuality?.pm10 !== undefined
               ? airQuality.pm10.toFixed(1)
@@ -224,7 +224,7 @@ export function AirQualityView() {
         </GlassCard>
 
         <GlassCard className="p-4">
-          <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-[#74848B]">
+          <div className="flex items-center justify-between text-xs text-[#B8C3C8]">
             <span>UV Index</span>
             <Sun size={12} style={{ color: uv.color }} />
           </div>
@@ -237,7 +237,7 @@ export function AirQualityView() {
         </GlassCard>
 
         <GlassCard className="p-4">
-          <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-[#74848B]">
+          <div className="flex items-center justify-between text-xs text-[#B8C3C8]">
             <span>Humidity</span>
             <Droplets size={12} className="text-[#82C9E8]" />
           </div>
@@ -248,7 +248,7 @@ export function AirQualityView() {
         </GlassCard>
 
         <GlassCard className="p-4">
-          <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-[#74848B]">
+          <div className="flex items-center justify-between text-xs text-[#B8C3C8]">
             <span>Wind</span>
             <Wind size={12} className="text-[#78DCEB]" />
           </div>
@@ -263,7 +263,7 @@ export function AirQualityView() {
         </GlassCard>
 
         <GlassCard className="p-4">
-          <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-[#74848B]">
+          <div className="flex items-center justify-between text-xs text-[#B8C3C8]">
             <span>Visibility</span>
             <Eye size={12} className="text-[#82C9E8]" />
           </div>
@@ -356,7 +356,7 @@ export function AirQualityView() {
                     <h4 className="text-sm font-medium text-[#F4F6F7]">{alert.event}</h4>
                   </div>
                   <span
-                    className={`rounded-full border px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider ${severityBadgeClass(alert.severity)}`}
+                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${severityBadgeClass(alert.severity)}`}
                   >
                     {alert.severity}
                   </span>

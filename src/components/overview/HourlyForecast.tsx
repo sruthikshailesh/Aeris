@@ -19,14 +19,11 @@ export function HourlyForecast({ forecast, preferences }: HourlyForecastProps) {
 
   return (
     <GlassCard className="p-5 sm:p-6">
-      <div className="mb-4 flex items-center justify-between">
-        <div>
-          <h2 className="text-xs font-medium text-[#D6DFE3]">
-            Hourly forecast
-          </h2>
-          <p className="mt-0.5 text-xs text-[#9FB0B8]">Next 24 hours in local time</p>
-        </div>
-        <span className="text-xs text-[#9FB0B8]">Scroll →</span>
+      <div className="mb-4">
+        <h2 className="text-xs font-medium text-[#E2EBF0]">
+          Hourly forecast
+        </h2>
+        <p className="mt-0.5 text-xs text-[#B8C3C8]">Next 24 hours in local time</p>
       </div>
 
       <div
