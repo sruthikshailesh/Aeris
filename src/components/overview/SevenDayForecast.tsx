@@ -32,13 +32,23 @@ export function SevenDayForecast({ forecast, preferences }: SevenDayForecastProp
 
   return (
     <section className="space-y-3" aria-labelledby="seven-day-heading">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="seven-day-heading" className="text-sm font-semibold text-ink">
           7-day forecast
         </h2>
-        <span className="tabular font-mono text-xs text-ink-secondary">
-          Week range: {weekLow}° to {weekHigh}°{preferences.tempUnit}
-        </span>
+        <div className="flex flex-wrap items-center gap-4 text-xs text-ink-secondary">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-2 w-4 rounded-full bg-accent" aria-hidden="true" />
+            Daily low–high
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-2.5 rounded-full border border-surface bg-ink" aria-hidden="true" />
+            Current
+          </span>
+          <span className="tabular font-mono">
+            Week: {weekLow}° to {weekHigh}°{preferences.tempUnit}
+          </span>
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-lg border border-line bg-surface">

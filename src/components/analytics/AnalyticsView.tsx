@@ -164,15 +164,15 @@ export function AnalyticsView() {
                     tick={{ fill: 'var(--chart-axis)', fontSize: 11 }}
                     axisLine={false}
                     tickLine={false}
-                    unit="°"
-                    width={38}
+                    unit={tempSuffix}
+                    width={46}
                   />
                   <Tooltip contentStyle={tooltipStyle} />
                   <Legend wrapperStyle={{ fontSize: 12, color: 'var(--text-secondary)' }} />
                   <Line
                     type="monotone"
                     dataKey="temp"
-                    name={`Temperature (${tempSuffix})`}
+                    name={`Temperature ${tempSuffix} (solid)`}
                     stroke="var(--text)"
                     strokeWidth={2}
                     dot={false}
@@ -180,7 +180,7 @@ export function AnalyticsView() {
                   <Line
                     type="monotone"
                     dataKey="feelsLike"
-                    name={`Feels like (${tempSuffix})`}
+                    name={`Feels like ${tempSuffix} (dashed)`}
                     stroke="var(--accent)"
                     strokeWidth={1.75}
                     strokeDasharray="4 4"

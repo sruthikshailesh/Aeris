@@ -22,41 +22,28 @@ export function buildPlainSummary(
   const startIdx = findCurrentHourIndex(hourly.map((h) => h.time), current.time);
   const next12 = hourly.slice(startIdx, startIdx + 12);
 
+  const tempLabel = formatTemp(current.temperature, tempUnit);
   const feelsLabel = formatTemp(current.apparentTemperature, tempUnit);
-  const periodWord = current.isDay ? 'today' : 'tonight';
+  const windLabel = formatWind(current.windSpeed, windUnit);
+  const windDir = degreesToFullDirection(current.windDirection);
+  const windStrength =
+    current.windSpeed < 12 ? 'light' : current.windSpeed < 25 ? 'moderate' : 'strong';
 
-  // Temperature adjective
-  const t = current.apparentTemperature;
-  let feelAdj = 'mild';
-  if (t <= -2) feelAdj = 'frosty';
-  else if (t <= 5) feelAdj = 'cold';
-  else if (t <= 12) feelAdj = 'cool';
-  else if (t <= 22) feelAdj = 'mild';
-  else if (t <= 28) feelAdj = 'warm';
-  else feelAdj = 'hot';
+  const parts: string[] = [
+    `${meta.label}, ${tempLabel}, feels like ${feelsLabel}, ${windStrength} wind (${windLabel}) from the ${windDir}.`,
+  ];
 
-  const parts: string[] = [];
-
-  // Lead sentence
-  parts.push(`${meta.label} and ${feelAdj}. Feels like ${feelsLabel} ${periodWord}.`);
-
-  // Precipitation timing if notable
+  // Add precipitation timing strictly from hourly forecast data
   const wetHour = next12.find((h) => h.precipitationProbability > 30 || h.precipitation >= 0.3);
   const maxPrecip12 = next12.length ? Math.max(...next12.map((h) => h.precipitationProbability)) : 0;
   const precipSum12 = next12.reduce((sum, h) => sum + (h.precipitation || 0), 0);
 
   if (wetHour && maxPrecip12 > 30) {
     const when = wetHour.time === next12[0]?.time ? 'now' : `around ${formatWallHour(wetHour.time, timeFormat)}`;
-    const amount = precipSum12 >= 0.5 ? ` (${precipSum12.toFixed(1)} mm expected)` : '';
-    parts.push(`Rain likely ${when}, peaking at ${maxPrecip12}%${amount}.`);
-  } else if (current.windSpeed >= 22) {
-    parts.push(
-      `${formatWind(current.windSpeed, windUnit)} winds from the ${degreesToFullDirection(current.windDirection)}.`
-    );
-  } else if (current.windSpeed <= 8 && maxPrecip12 <= 15) {
-    parts.push('Light winds and dry over the next 12 hours.');
+    const amount = precipSum12 >= 0.5 ? ` (${precipSum12.toFixed(1)} mm total)` : '';
+    parts.push(`Precipitation likely ${when}, up to ${maxPrecip12}%${amount}.`);
   } else {
-    parts.push(`Wind at ${formatWind(current.windSpeed, windUnit)} from the ${degreesToFullDirection(current.windDirection)}.`);
+    parts.push(`Highest precipitation chance in the next 12 hours is ${maxPrecip12}%.`);
   }
 
   return parts.join(' ');

@@ -112,25 +112,50 @@ export function AirQualityView() {
                       interval="preserveStartEnd"
                     />
                     <YAxis
+                      yAxisId="aqi"
                       tick={{ fill: 'var(--chart-axis)', fontSize: 11 }}
                       axisLine={false}
                       tickLine={false}
-                      width={34}
+                      width={42}
+                      label={{
+                        value: 'AQI',
+                        angle: -90,
+                        position: 'insideLeft',
+                        fill: 'var(--chart-axis)',
+                        fontSize: 10,
+                      }}
+                    />
+                    <YAxis
+                      yAxisId="pm"
+                      orientation="right"
+                      tick={{ fill: 'var(--chart-axis)', fontSize: 11 }}
+                      axisLine={false}
+                      tickLine={false}
+                      width={46}
+                      label={{
+                        value: 'µg/m³',
+                        angle: 90,
+                        position: 'insideRight',
+                        fill: 'var(--chart-axis)',
+                        fontSize: 10,
+                      }}
                     />
                     <Tooltip contentStyle={tooltipStyle} />
                     <Legend wrapperStyle={{ fontSize: 12, color: 'var(--text-secondary)' }} />
                     <Line
+                      yAxisId="aqi"
                       type="monotone"
                       dataKey="aqi"
-                      name="US AQI"
+                      name="US AQI (solid)"
                       stroke="var(--text)"
                       strokeWidth={2}
                       dot={false}
                     />
                     <Line
+                      yAxisId="pm"
                       type="monotone"
                       dataKey="pm25"
-                      name="PM2.5 (µg/m³)"
+                      name="PM2.5 µg/m³ (dashed)"
                       stroke="var(--accent)"
                       strokeWidth={1.75}
                       strokeDasharray="4 4"
