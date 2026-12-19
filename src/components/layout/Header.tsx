@@ -37,15 +37,15 @@ export function Header() {
   return (
     <header className="flex flex-wrap items-center justify-between gap-4 pb-6 pt-1">
       {/* Location & Local Clock */}
-      <div className="min-w-0">
+      <div className="min-w-0 drop-shadow-[0_2px_10px_rgba(8,24,42,0.38)]">
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 text-[#F4F6F7]">
-            <MapPin size={15} className="shrink-0 text-[#82C9E8]" strokeWidth={1.8} />
-            <h1 className="truncate text-lg font-normal tracking-tight sm:text-xl">
+          <div className="flex items-center gap-1.5 text-white">
+            <MapPin size={15} className="shrink-0 text-[#9FD6EE]" strokeWidth={1.85} />
+            <h1 className="truncate text-lg font-medium tracking-tight sm:text-xl">
               {selectedCity.name}
             </h1>
             {selectedCity.country && (
-              <span className="hidden text-sm font-light text-[#AAB5BA] sm:inline">
+              <span className="hidden text-sm font-light text-white/80 sm:inline">
                 · {selectedCity.admin1 ? `${selectedCity.admin1}, ` : ''}
                 {selectedCity.country}
               </span>
@@ -54,20 +54,20 @@ export function Header() {
           <button
             type="button"
             onClick={() => (isSaved ? removeSavedCity(selectedCity.id) : saveCity(selectedCity))}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.05] text-[#AAB5BA] transition hover:bg-white/12 hover:text-[#F2B879]"
+            className="glass-pill flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white/80 transition hover:text-[#F5C584]"
             aria-label={isSaved ? `Remove ${selectedCity.name} from saved` : `Save ${selectedCity.name}`}
             title={isSaved ? 'Saved place (click to remove)' : 'Pin to saved places'}
           >
             {isSaved ? (
-              <BookmarkCheck size={14} className="text-[#F2B879]" />
+              <BookmarkCheck size={14} className="text-[#F5C584]" />
             ) : (
               <Bookmark size={14} />
             )}
           </button>
         </div>
-        <p className="aeris-tabular mt-0.5 text-xs tracking-wide text-[#AAB5BA]">
-          {weekday}, {dateText} <span className="mx-1.5 text-[#74848B]">•</span> {timeText}{' '}
-          <span className="text-[#74848B]">({timezone.replace(/_/g, ' ')})</span>
+        <p className="aeris-tabular mt-0.5 text-xs tracking-wide text-white/85">
+          {weekday}, {dateText} <span className="mx-1.5 text-white/50">•</span> {timeText}{' '}
+          <span className="text-white/70">({timezone.replace(/_/g, ' ')})</span>
         </p>
       </div>
 

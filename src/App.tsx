@@ -30,7 +30,14 @@ function AerisShell() {
 
   const bgCondition = forecast
     ? getWeatherMeta(forecast.current.weatherCode, forecast.current.isDay).background
-    : 'cloudy';
+    : 'partly-cloudy';
+
+  const isBrightSky =
+    bgCondition === 'sunny' || bgCondition === 'partly-cloudy' || bgCondition === 'cloudy';
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-sky', isBrightSky ? 'bright' : 'moody');
+  }, [isBrightSky]);
 
   const renderSection = () => {
     switch (activeSection) {

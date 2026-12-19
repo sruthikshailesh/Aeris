@@ -39,7 +39,7 @@ export function WeatherMetrics({ forecast, preferences }: WeatherMetricsProps) {
 
   return (
     <section aria-label="Detailed weather metrics" className="space-y-3">
-      <h2 className="px-0.5 text-xs font-medium text-[#D6DFE3]">
+      <h2 className="px-0.5 text-xs font-medium text-white drop-shadow-[0_1px_8px_rgba(8,24,42,0.35)]">
         Atmospheric details
       </h2>
 

@@ -7,6 +7,7 @@ export type NavSection =
 
 export type WeatherConditionKey =
   | 'sunny'
+  | 'partly-cloudy'
   | 'cloudy'
   | 'rainy'
   | 'thunderstorm'

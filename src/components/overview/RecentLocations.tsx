@@ -20,16 +20,18 @@ export function RecentLocations() {
 
   if (visibleCities.length === 0) return null;
 
+  const gridCols = visibleCities.length === 1 ? 'grid-cols-1' : 'grid-cols-2';
+
   return (
     <section aria-label="Recently searched locations" className="space-y-3">
-      <div className="flex items-center justify-between px-0.5">
-        <h2 className="text-xs font-medium text-[#D6DFE3]">
+      <div className="flex items-center justify-between px-0.5 drop-shadow-[0_1px_8px_rgba(8,24,42,0.35)]">
+        <h2 className="text-xs font-medium text-white">
           Recent locations
         </h2>
-        <span className="text-xs text-[#9FB0B8]">{visibleCities.length} tracked</span>
+        <span className="text-xs text-white/80">{visibleCities.length} tracked</span>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className={`grid ${gridCols} gap-3`}>
         {visibleCities.map((city, idx) => {
           const active = city.id === selectedCity.id;
           const summary =

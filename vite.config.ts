@@ -10,7 +10,6 @@ export default defineConfig({
           vendor: ['react', 'react-dom', 'framer-motion'],
           charts: ['recharts'],
           map: ['leaflet'],
-          three: ['three'],
         },
       },
     },

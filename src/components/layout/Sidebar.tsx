@@ -13,7 +13,7 @@ import { WORLD_CITIES } from '../../data/worldCities';
 import { useWeatherStore } from '../../hooks/useWeatherStore';
 import type { NavSection } from '../../types/weather';
 import { formatTemp } from '../../utils/units';
-import { InteractiveGlobe } from '../globe/InteractiveGlobe';
+import { GlobalAtlas } from '../globe/GlobalAtlas';
 import { WeatherIcon } from '../ui/WeatherIcon';
 import { Logo } from '../ui/Logo';
 
@@ -207,19 +207,16 @@ export function Sidebar() {
         )}
       </div>
 
-      {/* Interactive 3D Globe */}
+      {/* Real-geography Global Atlas */}
       {!isSidebarCollapsed && (
-        <div className="mt-5 space-y-2 pt-2">
-          <div className="px-2.5 text-xs font-medium text-[#9FB0B8]">
-            Global atlas
-          </div>
-          <InteractiveGlobe
+        <div className="mt-4 pt-2">
+          <GlobalAtlas
             cities={globeCities}
             selectedCity={selectedCity}
             citySummaries={citySummaries}
             tempUnit={preferences.tempUnit}
             onSelectCity={selectCity}
-            reducedMotion={preferences.reducedMotion}
+            onOpenExplorer={() => setActiveSection('explorer')}
           />
         </div>
       )}

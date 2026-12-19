@@ -46,65 +46,65 @@ export function HeroSection({ forecast, preferences }: HeroSectionProps) {
       {/* Main Oversized Temperature Readout */}
       <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
         <div className="flex items-start gap-4">
-          <div className="text-[84px] font-extralight leading-[0.88] tracking-[-0.045em] text-[#F4F6F7] drop-shadow-[0_12px_36px_rgba(0,0,0,0.45)] sm:text-[112px] xl:text-[128px]">
+          <div className="text-[84px] font-extralight leading-[0.88] tracking-[-0.045em] text-white drop-shadow-[0_6px_28px_rgba(8,24,42,0.42)] sm:text-[112px] xl:text-[128px]">
             <CountUpTemp
               celsius={current.temperature}
               unit={preferences.tempUnit}
               reducedMotion={preferences.reducedMotion}
             />
           </div>
-          <div className="mt-3 flex flex-col items-center gap-2">
+          <div className="mt-3 flex flex-col items-center gap-2 drop-shadow-[0_2px_10px_rgba(8,24,42,0.35)]">
             <WeatherIcon
               code={current.weatherCode}
               isDay={current.isDay}
               size={40}
               strokeWidth={1.45}
             />
-            <span className="text-[11px] uppercase tracking-[0.14em] text-[#AAB5BA]">
+            <span className="text-[11px] uppercase tracking-[0.14em] text-[#E6EEF2]">
               °{preferences.tempUnit}
             </span>
           </div>
         </div>
 
         {/* High/Low + Feels Like */}
-        <div className="space-y-2 pb-2">
-          <div className="flex flex-wrap items-center gap-4 text-sm text-[#F4F6F7]">
+        <div className="space-y-2.5 pb-2 drop-shadow-[0_2px_12px_rgba(8,24,42,0.38)]">
+          <div className="flex flex-wrap items-center gap-4 text-sm text-white">
             {today && (
               <>
-                <span className="aeris-tabular inline-flex items-center gap-1 font-light">
-                  <ArrowUp size={14} className="text-[#F2B879]" />
+                <span className="aeris-tabular inline-flex items-center gap-1 font-normal">
+                  <ArrowUp size={14} className="text-[#F5C584]" />
                   {formatTemp(today.tempMax, preferences.tempUnit)}
                 </span>
-                <span className="aeris-tabular inline-flex items-center gap-1 font-light text-[#AAB5BA]">
-                  <ArrowDown size={14} className="text-[#82C9E8]" />
+                <span className="aeris-tabular inline-flex items-center gap-1 font-normal text-[#DCE8EF]">
+                  <ArrowDown size={14} className="text-[#9FD6EE]" />
                   {formatTemp(today.tempMin, preferences.tempUnit)}
                 </span>
               </>
             )}
-            <span className="text-[#74848B]">|</span>
-            <span className="aeris-tabular font-light text-[#AAB5BA]">
+            <span className="text-white/40">|</span>
+            <span className="aeris-tabular font-light text-[#E2ECF2]">
               Feels like{' '}
-              <span className="text-[#F4F6F7]">
+              <span className="font-normal text-white">
                 {formatTemp(current.apparentTemperature, preferences.tempUnit)}
               </span>
             </span>
           </div>
 
-          <p className="max-w-lg text-[15px] font-light leading-relaxed text-[#E2E8EB]">
+          <p className="max-w-lg text-[15px] font-normal leading-relaxed text-white/95">
             {summary}
           </p>
 
-          <p className="max-w-lg text-xs leading-relaxed text-[#B8C3C8]">
-            <span className="font-medium text-[#F4F6F7]">What to wear:</span> {wear}
+          <p className="max-w-lg text-xs leading-relaxed text-[#E2ECF2]/90">
+            <span className="font-medium text-white">What to wear:</span> {wear}
           </p>
 
-          <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-[#B8C3C8]">
+          <div className="flex flex-wrap items-center gap-4 pt-0.5 text-xs text-[#E2ECF2]">
             <span className="inline-flex items-center gap-1.5">
-              <Droplets size={13} className="text-[#82C9E8]" />
+              <Droplets size={13} className="text-[#9FD6EE]" />
               {current.humidity}% humidity
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Wind size={13} className="text-[#78DCEB]" />
+              <Wind size={13} className="text-[#98E2F0]" />
               {formatWind(current.windSpeed, preferences.windUnit)}
             </span>
           </div>

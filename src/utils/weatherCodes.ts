@@ -24,7 +24,7 @@ export interface WeatherMeta {
 const WMO_MAP: Record<number, { label: string; shortLabel: string; description: string; icon: WeatherMeta['icon']; bg: WeatherConditionKey; accent: string }> = {
   0: { label: 'Clear Sky', shortLabel: 'Clear', description: 'Unobstructed sky with crisp visibility and calm light.', icon: 'sun', bg: 'sunny', accent: '#F2B879' },
   1: { label: 'Mainly Clear', shortLabel: 'Fair', description: 'Mostly open skies with occasional wispy high clouds.', icon: 'partly-cloudy-day', bg: 'sunny', accent: '#F2B879' },
-  2: { label: 'Partly Cloudy', shortLabel: 'Partly Cloudy', description: 'Scattered clouds filtering light across an open horizon.', icon: 'partly-cloudy-day', bg: 'cloudy', accent: '#82C9E8' },
+  2: { label: 'Partly Cloudy', shortLabel: 'Partly Cloudy', description: 'Scattered clouds filtering light across an open horizon.', icon: 'partly-cloudy-day', bg: 'partly-cloudy', accent: '#F2B879' },
   3: { label: 'Overcast', shortLabel: 'Overcast', description: 'Evenly layered cloud cover creating soft diffused light.', icon: 'cloud', bg: 'cloudy', accent: '#82C9E8' },
   45: { label: 'Fog', shortLabel: 'Foggy', description: 'Low-lying atmospheric mist reducing distant visibility.', icon: 'fog', bg: 'cloudy', accent: '#AAB5BA' },
   48: { label: 'Depositing Rime Fog', shortLabel: 'Rime Fog', description: 'Dense freezing fog shrouding surfaces in fine frost.', icon: 'fog', bg: 'snow', accent: '#82C9E8' },
@@ -77,7 +77,7 @@ export function getWeatherMeta(code: number, isDay = true): WeatherMeta {
         accent: '#82C9E8',
       };
     }
-    if (base.bg === 'cloudy') {
+    if (base.bg === 'cloudy' || base.bg === 'partly-cloudy' || base.bg === 'sunny') {
       return {
         ...base,
         background: 'night',
