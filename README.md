@@ -20,7 +20,7 @@ It blends editorial dark-mode typography and dynamic weather-responsive atmosphe
 - **UI & Build**: React 18, TypeScript, Vite, Tailwind CSS
 - **Motion**: Framer Motion
 - **Charts**: Recharts + custom smooth SVG cubic Bézier curve
-- **Maps**: Leaflet + CARTO Dark Matter basemap
+- **Maps**: Leaflet + Esri World Dark Gray Canvas basemap
 - **3D Globe**: Three.js (with static SVG fallback)
 - **Icons**: Lucide React
 

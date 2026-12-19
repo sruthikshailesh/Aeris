@@ -115,12 +115,25 @@ export function ExplorerView() {
       worldCopyJump: true,
     });
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a> · Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noreferrer">RainViewer</a>',
-      subdomains: 'abcd',
-      maxZoom: 18,
-    }).addTo(map);
+    // Native dark slate basemap (Esri World Dark Gray Canvas — keyless, no watermark)
+    L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+      {
+        attribution:
+          'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ · Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noreferrer">RainViewer</a>',
+        maxZoom: 16,
+      }
+    ).addTo(map);
+
+    // Subtle borders & city/place reference labels rendered above base, below radar
+    L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+      {
+        maxZoom: 16,
+        opacity: 0.78,
+        zIndex: 10,
+      }
+    ).addTo(map);
 
     markersLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
@@ -451,8 +464,8 @@ export function ExplorerView() {
                 Live gridded wind vector tiles are not bundled in this free open-data stack.
               </p>
             )}
-            <p className="pt-1 text-[10px] leading-relaxed text-[#74848B]">
-              Imagery sourced live from RainViewer public API (tiles max native zoom 7). Basemap © OpenStreetMap / CARTO.
+            <p className="pt-1 text-[10px] leading-relaxed text-[#AAB5BA]">
+              Imagery sourced live from RainViewer public API (tiles max native zoom 7). Basemap &copy; Esri Dark Gray Canvas.
             </p>
           </GlassCard>
         </div>
