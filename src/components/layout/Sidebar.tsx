@@ -2,6 +2,7 @@ import { CalendarRange, CloudSun, Wind } from 'lucide-react';
 import { useWeatherStore } from '../../hooks/useWeatherStore';
 import type { NavSection } from '../../types/weather';
 import { formatTemp } from '../../utils/units';
+import { Logo } from '../ui/Logo';
 
 export const NAV_ITEMS: Array<{
   id: NavSection;
@@ -30,13 +31,14 @@ export function Sidebar() {
       className="hidden w-56 shrink-0 border-r border-line bg-bg pr-5 lg:flex lg:flex-col lg:gap-8"
       aria-label="Sidebar navigation"
     >
-      {/* Simple wordmark */}
+      {/* Brand mark */}
       <button
         type="button"
         onClick={() => setActiveSection('overview')}
-        className="w-fit text-left text-base font-semibold tracking-tight text-ink"
+        className="w-fit text-left text-ink"
+        aria-label="Aeris home"
       >
-        Aeris
+        <Logo />
       </button>
 
       {/* 3 real destinations */}
