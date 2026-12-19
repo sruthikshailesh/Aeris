@@ -4,7 +4,7 @@ const STORAGE_KEYS = {
   savedCities: 'aeris.savedCities.v1',
   recentCities: 'aeris.recentCities.v1',
   selectedCity: 'aeris.selectedCity.v1',
-  preferences: 'aeris.preferences.v1',
+  preferences: 'aeris.preferences.v2',
 };
 
 export const DEFAULT_CITIES: CityLocation[] = [
@@ -68,8 +68,8 @@ export const DEFAULT_CITIES: CityLocation[] = [
 export const DEFAULT_PREFERENCES: UserPreferences = {
   tempUnit: 'C',
   windUnit: 'kmh',
-  timeFormat: '12h',
-  reducedMotion: false,
+  timeFormat: '24h',
+  theme: 'dark',
 };
 
 function readJson<T>(key: string, fallback: T): T {
@@ -119,11 +119,14 @@ export function saveSelectedCity(city: CityLocation): void {
 
 export function loadPreferences(): UserPreferences {
   const prefs = readJson<Partial<UserPreferences>>(STORAGE_KEYS.preferences, {});
+  const prefersLight =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-color-scheme: light)').matches;
   return {
     tempUnit: prefs.tempUnit === 'F' ? 'F' : 'C',
     windUnit: prefs.windUnit === 'mph' ? 'mph' : 'kmh',
-    timeFormat: prefs.timeFormat === '24h' ? '24h' : '12h',
-    reducedMotion: Boolean(prefs.reducedMotion),
+    timeFormat: prefs.timeFormat === '12h' ? '12h' : '24h',
+    theme: prefs.theme === 'light' || prefs.theme === 'dark' ? prefs.theme : prefersLight ? 'light' : 'dark',
   };
 }
 

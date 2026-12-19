@@ -4,20 +4,20 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Manrope', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       colors: {
-        aeris: {
-          navy: '#0B1419',
-          charcoal: '#141E23',
-          slate: '#243138',
-          amber: '#F2B879',
-          sky: '#82C9E8',
-          cyan: '#78DCEB',
-          text: '#F4F6F7',
-          secondary: '#AAB5BA',
-          muted: '#74848B',
-        },
+        bg: 'var(--bg)',
+        surface: 'var(--surface)',
+        'surface-hover': 'var(--surface-hover)',
+        'surface-subtle': 'var(--surface-subtle)',
+        line: 'var(--border)',
+        'line-strong': 'var(--border-strong)',
+        ink: 'var(--text)',
+        'ink-secondary': 'var(--text-secondary)',
+        accent: 'var(--accent)',
+        'accent-soft': 'var(--accent-soft)',
       },
     },
   },

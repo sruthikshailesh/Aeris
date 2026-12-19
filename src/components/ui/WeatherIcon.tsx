@@ -17,23 +17,26 @@ interface WeatherIconProps {
   isDay?: boolean;
   size?: number;
   className?: string;
-  strokeWidth?: number;
+  useAccent?: boolean;
 }
 
+/**
+ * Single consistent Lucide icon set strictly matched to WMO weather codes and day/night.
+ */
 export function WeatherIcon({
   code,
   isDay = true,
-  size = 22,
+  size = 20,
   className = '',
-  strokeWidth = 1.65,
+  useAccent = false,
 }: WeatherIconProps) {
   const meta = getWeatherMeta(code, isDay);
 
+  const colorClass = useAccent && meta.tone !== 'neutral' ? 'text-accent' : 'text-ink-secondary';
   const props = {
     size,
-    strokeWidth,
-    className: `shrink-0 ${className}`,
-    style: { color: meta.accent },
+    strokeWidth: 1.75,
+    className: `shrink-0 ${colorClass} ${className}`,
     'aria-hidden': true as const,
   };
 
@@ -42,19 +45,17 @@ export function WeatherIcon({
       return <Sun {...props} />;
     case 'moon':
       return <Moon {...props} />;
-    case 'partly-cloudy-day':
+    case 'cloud-sun':
       return <CloudSun {...props} />;
-    case 'partly-cloudy-night':
+    case 'cloud-moon':
       return <CloudMoon {...props} />;
     case 'fog':
       return <CloudFog {...props} />;
     case 'drizzle':
       return <CloudDrizzle {...props} />;
     case 'rain':
-    case 'heavy-rain':
       return <CloudRain {...props} />;
     case 'snow':
-    case 'sleet':
       return <CloudSnow {...props} />;
     case 'storm':
       return <CloudLightning {...props} />;

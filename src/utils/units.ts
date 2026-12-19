@@ -1,17 +1,24 @@
 import type { TempUnit, WindUnit } from '../types/weather';
 
+/**
+ * Single source of truth for temperature conversion and rounding.
+ * Prevents "-0°" and ensures hero, charts, hourly items, and saved lists always agree.
+ */
 export function convertTemp(celsius: number, unit: TempUnit): number {
   return unit === 'F' ? (celsius * 9) / 5 + 32 : celsius;
 }
 
-export function formatTemp(celsius: number, unit: TempUnit, decimals = 0): string {
-  const value = convertTemp(celsius, unit);
-  return `${value.toFixed(decimals)}°`;
+export function roundTemp(celsius: number, unit: TempUnit): number {
+  const rounded = Math.round(convertTemp(celsius, unit));
+  return Object.is(rounded, -0) ? 0 : rounded;
 }
 
-export function formatTempWithUnit(celsius: number, unit: TempUnit, decimals = 0): string {
-  const value = convertTemp(celsius, unit);
-  return `${value.toFixed(decimals)}°${unit}`;
+export function formatTemp(celsius: number, unit: TempUnit): string {
+  return `${roundTemp(celsius, unit)}°`;
+}
+
+export function formatTempWithUnit(celsius: number, unit: TempUnit): string {
+  return `${roundTemp(celsius, unit)}°${unit}`;
 }
 
 export function convertWind(kmh: number, unit: WindUnit): number {
@@ -19,8 +26,8 @@ export function convertWind(kmh: number, unit: WindUnit): number {
 }
 
 export function formatWind(kmh: number, unit: WindUnit): string {
-  const value = convertWind(kmh, unit);
-  return `${Math.round(value)} ${unit === 'mph' ? 'mph' : 'km/h'}`;
+  const value = Math.round(convertWind(kmh, unit));
+  return `${value} ${unit === 'mph' ? 'mph' : 'km/h'}`;
 }
 
 export function formatVisibility(meters: number, windUnit: WindUnit): string {
@@ -44,18 +51,16 @@ export function degreesToCompass(deg: number): string {
   return dirs[Math.round(normalized / 22.5) % 16];
 }
 
-export function getUvCategory(uv: number): { label: string; color: string; advice: string } {
-  if (uv < 3) {
-    return { label: 'Low', color: '#82C9E8', advice: 'Minimal sun protection required.' };
-  }
-  if (uv < 6) {
-    return { label: 'Moderate', color: '#F2B879', advice: 'Wear sunglasses and SPF 30+ near midday.' };
-  }
-  if (uv < 8) {
-    return { label: 'High', color: '#F09D58', advice: 'Limit direct midday sun; apply broad-spectrum SPF.' };
-  }
-  if (uv < 11) {
-    return { label: 'Very High', color: '#E87A5F', advice: 'Seek shade between 10 AM and 4 PM.' };
-  }
-  return { label: 'Extreme', color: '#DF6464', advice: 'Avoid prolonged outdoor sun exposure.' };
+export function degreesToFullDirection(deg: number): string {
+  const dirs = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
+  const normalized = ((deg % 360) + 360) % 360;
+  return dirs[Math.round(normalized / 45) % 8];
+}
+
+export function getUvCategory(uv: number): { label: string; advice: string } {
+  if (uv < 3) return { label: 'Low', advice: 'No protection needed for brief outdoor time.' };
+  if (uv < 6) return { label: 'Moderate', advice: 'Sunglasses and SPF 30+ around midday.' };
+  if (uv < 8) return { label: 'High', advice: 'Limit direct midday sun and wear SPF 30+.' };
+  if (uv < 11) return { label: 'Very high', advice: 'Seek shade between 10 AM and 4 PM.' };
+  return { label: 'Extreme', advice: 'Avoid prolonged outdoor sun exposure.' };
 }
